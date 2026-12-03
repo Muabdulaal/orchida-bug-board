@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Orchida UAT Bug Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work – the shared bug register for the Orchida UAT team, same look as the Security report
+   IDEA a ruled bulletin register: every bug one numbered entry with a permanent id
+   PICTURE module rows of severity squares: every open bug drawn once, click to jump
+   COLOUR white ground, ink #14161a, deep teal #0b5d63 lead, red/amber/grey for severity only
+   TYPE Libre Caslon Text for titles + Inter for text
+   LAYOUT laptop: title + figures, then module squares beside filters; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e7eef0);--soft:light-dark(#4a5258,#a9b6ba);--rule:light-dark(#dfe3e6,#24343a);--panel:light-dark(#f4f7f8,#121d20);--teal:light-dark(#0b5d63,#4fb3ba);--cr:light-dark(#6d0f14,#ff9a9e);--hi:light-dark(#b4232a,#ff6b6f);--md:light-dark(#a35f00,#f0a640);--lo:light-dark(#6b7280,#94a0a8);--ok:light-dark(#1d7a46,#5fd08f)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(22px,3vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--panel)}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px)}
+h2{font-size:clamp(22px,2.4vw,30px);margin-bottom:6px}
+h3{font-size:17px;margin:0;line-height:1.35}
+p{margin:0}
+.lede{font-size:17px;max-width:70ch;margin-top:10px}
+.note{font-size:14px;color:var(--soft);margin-top:6px}
+.top{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:24px}
+.mods{border-top:2px solid var(--ink);padding-top:10px}
+.mrow{display:grid;grid-template-columns:170px minmax(0,1fr) 40px;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.mrow b{font-weight:600}.mrow .pre{color:var(--soft);font-weight:400;font-size:12px;margin-left:6px}
+.sq{display:flex;flex-wrap:wrap;gap:4px}
+.cell{width:24px;height:24px;border-radius:3px;display:grid;place-items:center;font:600 9px/1 Inter,sans-serif;color:#fff;text-decoration:none}
+.cell.c{background:var(--cr)}.cell.h{background:var(--hi)}.cell.m{background:var(--md)}.cell.l{background:var(--lo)}
+.cell.api{border-radius:50%}
+.mrow .n{text-align:right;color:var(--soft);font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--soft)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.figs{border-top:2px solid var(--ink);padding-top:4px}
+.fig-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid var(--rule)}
+.fig-row b{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;font-size:28px;white-space:nowrap}
+.fig-row span{font-size:14px;color:var(--soft)}
+.rel{margin-top:14px;padding:12px 14px;background:var(--panel);border-left:3px solid var(--teal);font-size:14px}
+.rel select,.rel input{font:15px Inter,sans-serif;padding:6px 8px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink)}
+.rel details{margin-top:8px}.rel summary{cursor:pointer;color:var(--teal);font-weight:600}
+.rel .line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.btn{font:600 14px Inter,sans-serif;padding:9px 16px;min-height:40px;border-radius:6px;border:1px solid var(--teal);background:var(--teal);color:#fff;cursor:pointer}
+.btn.ghost{background:var(--bg);color:var(--teal)}
+.btn.sm{padding:5px 10px;min-height:32px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font:500 13px Inter,sans-serif;padding:6px 12px;min-height:36px;border-radius:18px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+#q{font:16px Inter,sans-serif;padding:8px 12px;border:1px solid var(--rule);border-radius:6px;width:min(320px,100%);background:var(--bg);color:var(--ink)}
+.count{font-size:14px;color:var(--soft);margin:12px 0 4px}
+.bug{border-top:1px solid var(--rule);padding:18px 0;display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 20px}
+.bug:target{background:var(--panel)}
+.tag{font-size:14px;font-weight:700;letter-spacing:.01em}
+.sev{display:inline-block;padding:2px 8px;border-radius:3px;color:#fff;font-size:12px;font-weight:600;margin-top:4px}
+.sev.c{background:var(--cr)}.sev.h{background:var(--hi)}.sev.m{background:var(--md)}.sev.l{background:var(--lo)}
+.mod{display:block;font-size:13px;color:var(--soft);margin-top:6px}
+.st{display:block;margin-top:6px;font-size:12px;font-weight:700}
+.st.New,.st.Reopened{color:var(--hi)}.st.Confirmed,.st.In{color:var(--md)}.st.Fixed{color:var(--teal)}.st.Closed{color:var(--ok)}.st.Won,.st.Duplicate{color:var(--soft)}
+.src{display:inline-block;margin-top:6px;padding:1px 7px;border-radius:3px;font-size:11px;font-weight:700;border:1px solid var(--teal);color:var(--teal)}
+.src.api{background:var(--teal);color:#fff}
+.ep{margin-top:6px;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+ol.steps{margin:8px 0 0;padding-left:20px;font-size:15px}
+.ea{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}
+.ea div{background:var(--panel);padding:10px 12px;font-size:14px;white-space:pre-wrap}
+.bug:target .ea div{background:var(--bg)}
+.ea strong{display:block;font-size:12px;color:var(--soft);font-weight:600;margin-bottom:2px;white-space:normal}
+.ea .act strong{color:var(--hi)}
+.shot{margin-top:12px}.shot img{display:block;max-width:100%;max-height:420px;border:1px solid var(--rule);background:#fff}
+.meta{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:13px;color:var(--soft)}
+.meta b{color:var(--ink);font-weight:600}
+.rels{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}
+.rels span{border:1px solid var(--rule);border-radius:3px;padding:0 6px;color:var(--ink)}
+.meta a,.cu a{color:var(--teal)}
+.cu{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-size:13px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.acts select{font:14px Inter,sans-serif;padding:5px 8px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink);min-height:32px}
+.empty{padding:28px 0;color:var(--soft)}
+form.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;margin-top:14px}
+.f label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+.f input,.f select,.f textarea{width:100%;font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--ink)}
+.f textarea{min-height:92px;resize:vertical}
+.f .full{grid-column:1/-1}
+.f .hint{font-size:12px;color:var(--soft);margin-top:3px}
+.f .req{color:var(--hi)}
+.formbar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#formMsg{font-size:14px}
+.err{color:var(--hi)}.okm{color:var(--ok)}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:12px;font-size:15px}
+.rules div{border-top:2px solid var(--ink);padding-top:8px}
+.rules b{display:block;margin-bottom:4px}
+.det{margin-top:12px}.det>strong{display:block;font-size:12px;color:var(--soft);font-weight:600;margin-bottom:4px}
+.evt{border-collapse:collapse;width:100%;font-size:13px;background:var(--bg)}.evt th{text-align:left;font-size:12px;border-bottom:2px solid var(--ink);padding:6px 8px}.evt td{border-bottom:1px solid var(--rule);padding:6px 8px;vertical-align:top}
+.evt .ok{color:var(--ok);font-weight:600;white-space:nowrap}.evt .bad{color:var(--hi);font-weight:600;white-space:nowrap}
+.code summary{cursor:pointer;font-size:14px;color:var(--teal);font-weight:600;padding:4px 0}
+.code pre{margin:6px 0 0;max-height:380px;overflow:auto;background:var(--bg);border:1px solid var(--rule);padding:10px 12px;font:12.5px/1.5 ui-monospace,Consolas,monospace;white-space:pre}
+.how{font-size:14px;margin:4px 0 6px;max-width:95ch}
+.copybox{width:100%;font:13px ui-monospace,Consolas,monospace;margin-top:6px}
+@media(max-width:900px){.top,.rules{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.bug{grid-template-columns:minmax(0,1fr)}.ea,form.f{grid-template-columns:minmax(0,1fr)}.mrow{grid-template-columns:110px minmax(0,1fr) 30px}}
+
+.authwrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(20px,4vw,60px);align-items:start;padding-top:clamp(10px,6vh,60px)}
+form.authf{grid-template-columns:minmax(0,1fr);background:var(--panel);padding:20px 22px;border-top:3px solid var(--teal);margin-top:0}
+.authf h2{margin-bottom:0}
+.linkbtn{font:inherit;color:var(--teal);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px}
+th{text-align:left;font-weight:600;border-bottom:2px solid var(--ink);padding:8px 10px}
+td{border-bottom:1px solid var(--rule);padding:8px 10px;vertical-align:middle}
+td.n,th.n{white-space:nowrap}
+td select{font:14px Inter,sans-serif;padding:5px 8px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink);min-height:34px}
+.scroll{overflow-x:auto}
+@media(max-width:900px){.authwrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--soft);font-weight:600}}
+</style>
+</head>
+<body>
+<section class="band" id="authBand" hidden>
+ <div class="wrap authwrap">
+  <div>
+   <h1>Orchida UAT bug board</h1>
+   <p class="lede">Every bug found on UAT, in every module, in one register with permanent ids. Sign in with your email to see the bugs and report new ones.</p>
+   <p class="note">Any email works and no email is sent. The first account becomes the board's admin; everyone after can report bugs.</p>
+  </div>
+  <form class="f authf" id="authForm" novalidate>
+   <h2 id="authTitle">Sign in</h2>
+   <div><label for="a-email">Email</label><input id="a-email" type="email" autocomplete="email" inputmode="email"></div>
+   <div id="a-name-row" hidden><label for="a-name">Your name</label><input id="a-name" maxlength="60" autocomplete="name" placeholder="Shown on the bugs you report"></div>
+   <div><label for="a-pass">Password</label><input id="a-pass" type="password" autocomplete="current-password"><p class="hint">At least 8 characters.</p></div>
+   <div class="formbar"><button class="btn" id="a-submit" type="submit">Sign in</button><button class="linkbtn" type="button" id="a-switch">New here? Create an account</button></div>
+   <p id="a-msg" role="status"></p>
+  </form>
+  <p class="note err" id="a-setup" hidden>This page is not connected to its database yet: the Supabase project URL and public key are missing in index.html.</p>
+ </div>
+</section>
+
+<div id="app" hidden>
+<header class="band">
+ <div class="wrap">
+  <div class="bar"><h1>Orchida UAT bug board</h1><div class="tools" style="margin:0"><button class="btn ghost" id="repBtn" type="button">Download report</button><button class="btn" id="addBtn" type="button" hidden>Report a bug</button></div></div>
+  <p class="lede">Every bug found on UAT, in every module, in one register. Each bug keeps one permanent id (like <b>SEC-014</b>) across releases; put that id at the start of its ClickUp title.</p>
+  <p class="note"><b id="who"></b> · <button class="linkbtn" id="signOut" type="button">Sign out</button></p>
+  <p class="note" id="state">Loading bugs…</p>
+  <div class="top">
+   <section class="mods" aria-label="Open bugs by module">
+    <h3>Open bugs by module. Click a square to jump to the bug.</h3>
+    <div id="mods" style="margin-top:8px"></div>
+    <div class="legend"><span><i style="background:var(--cr)"></i>Critical</span><span><i style="background:var(--hi)"></i>High</span><span><i style="background:var(--md)"></i>Medium</span><span><i style="background:var(--lo)"></i>Low</span><span><i style="background:var(--soft);border-radius:50%"></i>Round = API only</span></div>
+   </section>
+   <aside>
+    <div class="figs" id="figs"></div>
+    <div class="rel" id="relBox"></div>
+   </aside>
+  </div>
+ </div>
+</header>
+
+<section class="band alt" id="formBand" hidden>
+ <div class="wrap">
+  <h2 id="formTitle">Report a bug</h2>
+  <p class="note">Write it so a developer can reproduce it without asking you. Fields marked <span class="req">*</span> are required. The id is given automatically when you save.</p>
+  <form class="f" id="bugForm" novalidate>
+   <div class="full"><label for="f-title">Title <span class="req">*</span></label><input id="f-title" maxlength="160" placeholder="What is wrong, in one line: Role Code is not unique"></div>
+   <div><label for="f-mod">Module <span class="req">*</span></label><select id="f-mod"></select></div>
+   <div><label for="f-area">Screen or sub-module</label><input id="f-area" maxlength="60" placeholder="Company Roles, Clients, Add Invoice…"></div>
+   <div><label for="f-sev">Severity <span class="req">*</span></label><select id="f-sev"><option value="">Choose…</option><option value="c">Critical: blocks work or loses data</option><option value="h">High: main flow broken, no workaround</option><option value="m">Medium: wrong result, workaround exists</option><option value="l">Low: cosmetic, wording, minor</option></select></div>
+   <div><label for="f-src">Where it shows <span class="req">*</span></label><select id="f-src"><option value="ui">UI: can be reproduced on the dashboard</option><option value="api">API only: needs an API call to see it</option></select></div>
+   <div class="full"><label for="f-where">Screen path or endpoint</label><input id="f-where" maxlength="200" placeholder="Security → Company Roles → Add Role   or   POST /roles"></div>
+   <div class="full"><label for="f-steps">Steps to reproduce <span class="req">*</span></label><textarea id="f-steps" placeholder="One step per line&#10;Go to …&#10;Enter …&#10;Press Save"></textarea><p class="hint">One step per line. Include the test data you used.</p></div>
+   <div><label for="f-exp">Expected <span class="req">*</span></label><textarea id="f-exp"></textarea></div>
+   <div><label for="f-act">Actual <span class="req">*</span></label><textarea id="f-act" placeholder="Include the exact error message or status code"></textarea></div>
+   <div><label for="f-rel">Found in release <span class="req">*</span></label><select id="f-rel"></select></div>
+   <div><label for="f-cu">ClickUp task link</label><input id="f-cu" maxlength="300" placeholder="https://app.clickup.com/t/…"></div>
+   <div><label for="f-img">Screenshot</label><input id="f-img" type="file" accept="image/*"><p class="hint" id="imgHint">PNG or JPG, up to 5 MB.</p></div>
+   <div class="full"><label for="f-script">API request or console script (optional)</label><textarea id="f-script" placeholder="For API bugs: the request (method, URL, body) or a script that reproduces it" style="font-family:ui-monospace,Consolas,monospace;font-size:14px"></textarea></div>
+   <div><label for="f-notes">Notes for the meeting</label><input id="f-notes" maxlength="300" placeholder="Open question, who to ask, related bug id"></div>
+   <div class="formbar"><button class="btn" type="submit" id="saveBtn">Save bug</button><button class="btn ghost" type="button" id="cancelBtn">Cancel</button><span id="formMsg"></span></div>
+  </form>
+ </div>
+</section>
+
+<section class="band alt" id="repBand" hidden>
+ <div class="wrap">
+  <h2>Download a report</h2>
+  <p class="note">Built from the board as it is right now. <b>HTML</b> opens in any browser with screenshots and working links, and prints to PDF cleanly. <b>PDF</b> is ready to attach or send.</p>
+  <form class="f" id="repForm" novalidate>
+   <div><label for="r-rel">Release</label><select id="r-rel"></select></div>
+   <div><label for="r-mod">Module</label><select id="r-mod"></select></div>
+   <div><label for="r-st">Status</label><select id="r-st"><option value="open">Open bugs only</option><option value="all">All bugs</option><option value="New">New, waiting for review</option><option value="Fixed">Fixed, waiting for retest</option><option value="closed">Closed only</option></select></div>
+   <div><label for="r-sev">Severity</label><select id="r-sev"><option value="all">All severities</option><option value="ch">Critical and High</option><option value="c">Critical</option><option value="h">High</option><option value="m">Medium</option><option value="l">Low</option></select></div>
+   <div class="full"><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="r-img" checked style="width:auto"> Include screenshots</label></div>
+   <div class="formbar"><button class="btn" type="button" id="dlHtml">Download HTML</button><button class="btn" type="button" id="dlPdf">Download PDF</button><button class="btn ghost" type="button" id="repCancel">Close</button><span id="repMsg"></span></div>
+  </form>
+ </div>
+</section>
+
+<section class="band alt" id="adminBand" hidden>
+ <div class="wrap">
+  <h2>Team access</h2>
+  <p class="note">Everyone who creates an account gets <b>Contributor</b> access: they can report bugs and edit their own while New. <b>Viewer</b> reads only, <b>Admin</b> also reviews bugs and manages releases and access, <b>Blocked</b> sees nothing.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Email</th><th class="n">Joined</th><th>Access</th></tr></thead><tbody id="members"></tbody></table></div>
+  <h3 style="margin-top:24px">Attach screenshots by file name</h3>
+  <p class="note">Choose image files named with a bug id (<code>SEC-003.png</code>) or a Security report id (<code>BUG-03.png</code>); each one is attached to its bug.</p>
+  <input type="file" id="shotFiles" accept="image/*" multiple style="margin-top:8px">
+  <p class="note" id="shotMsg" role="status"></p>
+ </div>
+</section>
+
+<section class="band" id="list-band">
+ <div class="wrap">
+  <div class="bar"><h2>Bugs</h2><input id="q" type="search" placeholder="Search id, title, endpoint…" aria-label="Search bugs"></div>
+  <div class="tools" id="fSt"></div>
+  <div class="tools" id="fSev"></div>
+  <div class="tools" id="fMod"></div>
+  <div class="tools" id="fSrc"></div>
+  <p class="count" id="count"></p>
+  <div id="list"></div>
+ </div>
+</section>
+
+<section class="band alt">
+ <div class="wrap">
+  <h2>How ids and releases work</h2>
+  <div class="rules">
+   <div><b>One bug, one id, forever</b>The id is the module prefix and a number, given when the bug is saved: SEC-014, SAL-003. It never changes and is never reused, even if the bug is closed or rejected. Put it first in the ClickUp title, for example <i>[SEC-014] Role Code is not unique</i>.</div>
+   <div><b>Carried to the next release: same id</b>When a new release starts, every bug that is still open moves to it with the same id, and the card lists each release it was seen in. Fixed bugs record the release they were fixed in.</div>
+   <div><b>Comes back after a fix: same id, Reopened</b>If the same behaviour returns, reopen the old id so its history stays together. Open a new id only for a different behaviour, and mention the old id in Notes.</div>
+  </div>
+  <p class="note" style="margin-top:14px">Statuses: New (waiting for review) → Confirmed → In ClickUp → Fixed (waiting for retest) → Closed. Also Reopened, Won't fix, Duplicate. Anyone who signs in can report bugs and edit their own while they are New; admins review, change status and manage releases and team access.</p>
+ </div>
+</section>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+{
+/* ---------- Supabase connection (public values: the data is protected by login + row level security) ---------- */
+const CONFIG={url:"https://gasijiwjpfoltfbqtfgq.supabase.co",key:"sb_publishable_I2QqbIFiLOMKDuRQ3JXGOQ_Mz_W17zR"};
+const MODS=[["SEC","Security"],["SAL","Sales Invoices"],["PUR","Purchases Invoices"],["ARC","Archived Invoices"],["DEF","Main Definition"],["HOM","Home"],["HLP","Help & Tickets"],["CPL","Control Panel"],["SET","Settings"],["API","Public API"],["AUT","Login & Sign-up"],["GEN","Cross-cutting"]];
+const MODN=Object.fromEntries(MODS);
+const bugLink=id=>location.origin+location.pathname+"#"+id;
+const SEV={c:"Critical",h:"High",m:"Medium",l:"Low"},SR={c:0,h:1,m:2,l:3};
+const STS=["New","Confirmed","In ClickUp","Fixed","Closed","Reopened","Won't fix","Duplicate"];
+const CLOSED=["Closed","Won't fix","Duplicate"];
+const ROLE={admin:"Admin",contributor:"Contributor",viewer:"Viewer",blocked:"Blocked"};
+const isOpen=b=>!CLOSED.includes(b.status);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const safeUrl=u=>/^https:\/\//i.test(u||"")?u:"";
+let sb=null,me=null,meRow=null,role="none",admin=false,BUGS=[],CFG={releases:[],current:""},MEMBERS=[],editing=null,loaded=false,busy=false,IMGURL={},chan=null,loadTimer=null;
+const F={st:"open",sev:"all",mod:"all",src:"all",q:""};
+const say=(t,cls)=>{$("state").textContent=t;$("state").className="note "+(cls||"")};
+const fmtD=s=>{try{return new Date(s).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}catch(e){return ""}};
+const canWrite=()=>admin||role==="contributor";
+const canEditBug=b=>admin||(role==="contributor"&&me&&b.by===me.id&&["New","Reopened"].includes(b.status));
+const sorted=()=>BUGS.slice().sort((a,b)=>(isOpen(b)-isOpen(a))||(SR[a.sev]-SR[b.sev])||a.id.localeCompare(b.id));
+const errText=e=>(e&&(e.message||e.error_description||e.msg))||String(e);
+const fromRow=r=>({id:r.id,num:r.num,mod:r.mod,area:r.area,sev:r.sev,src:r.src,title:r.title,where:r.where_at,steps:r.steps||[],exp:r.exp,act:r.act,status:r.status,found:r.found,rels:r.rels||[],fixedIn:r.fixed_in,cu:r.cu,img:r.img,link:r.link,alias:r.alias,notes:r.notes,by:r.by_user,byLabel:r.by_label,at:r.created_at,log:r.log||[],script:r.script||"",evidence:r.evidence||[],evAt:r.ev_at||""});
+
+function chips(el,vals,key){el.innerHTML=vals.map(v=>`<button class="chip" type="button" data-v="${esc(v[0])}" aria-pressed="${F[key]===v[0]}">${esc(v[1])}</button>`).join("");el.onclick=e=>{const b=e.target.closest("button");if(!b)return;F[key]=b.dataset.v;render()}}
+
+function render(){
+ const open=BUGS.filter(isOpen);
+ const nC=k=>open.filter(b=>b.sev===k).length;
+ $("figs").innerHTML=[[open.length,"open bugs"],[nC("c")+" / "+nC("h"),"critical / high"],[nC("m")+" / "+nC("l"),"medium / low"],[BUGS.filter(b=>b.status==="New").length,"new, waiting for review"],[BUGS.filter(b=>b.status==="Fixed").length,"fixed, waiting for retest"]].map(f=>`<div class="fig-row"><span>${esc(f[1])}</span><b>${esc(f[0])}</b></div>`).join("");
+ const used=MODS.filter(m=>BUGS.some(b=>b.mod===m[0]));
+ $("mods").innerHTML=used.length?used.map(([p,n])=>{const bs=open.filter(b=>b.mod===p).sort((a,b)=>SR[a.sev]-SR[b.sev]);return `<div class="mrow"><b>${esc(n)}<span class="pre">${p}</span></b><div class="sq">${bs.map(b=>`<a class="cell ${b.sev}${b.src==="api"?" api":""}" href="#${esc(b.id)}" title="${esc(b.id+" · "+SEV[b.sev]+" · "+b.title)}">${esc(b.id.split("-")[1].replace(/^0+/,""))}</a>`).join("")}</div><span class="n">${bs.length}</span></div>`}).join(""):`<p class="empty">${loaded?"No bugs yet.":""}</p>`;
+ renderRel();
+ chips($("fSt"),[["open","Open "+open.length],["New","New"],["Fixed","Fixed, to retest"],["closed","Closed"],["all","All "+BUGS.length]],"st");
+ chips($("fSev"),[["all","All severities"]].concat(Object.entries(SEV).map(([k,v])=>[k,v])),"sev");
+ chips($("fMod"),[["all","All modules"]].concat(used.map(m=>[m[0],m[1]])),"mod");
+ chips($("fSrc"),[["all","UI and API"],["ui","Seen in UI"],["api","API only"]],"src");
+ const hid=decodeURIComponent(location.hash.slice(1));
+ if(hid&&!render.jumped&&BUGS.some(b=>b.id===hid)){F.st="all";F.sev="all";F.mod="all";F.src="all";F.q="";$("q").value=""}
+ const q=F.q.trim().toLowerCase();
+ const L=sorted().filter(b=>(F.st==="all"||(F.st==="open"?isOpen(b):F.st==="closed"?!isOpen(b):b.status===F.st))&&(F.sev==="all"||b.sev===F.sev)&&(F.mod==="all"||b.mod===F.mod)&&(F.src==="all"||b.src===F.src)&&(!q||[b.id,b.title,b.where,b.area,b.alias].join(" ").toLowerCase().includes(q)));
+ $("count").textContent=loaded?`Showing ${L.length} of ${BUGS.length}`:"";
+ $("list").innerHTML=L.length?L.map(card).join(""):`<p class="empty">${loaded?"No bugs match these filters.":""}</p>`;
+ loadImgUrls(L.map(b=>b.img).filter(Boolean));
+ if(location.hash&&!render.jumped&&L.length){const t=document.getElementById(location.hash.slice(1));if(t){render.jumped=true;t.scrollIntoView()}}
+}
+
+function detailsHtml(b){
+ const ev=(b.evidence||[]).length?`<div class="det"><strong>Evidence${b.evAt?": "+esc(b.evAt):""}</strong><div class="scroll"><table class="evt"><thead><tr><th>Step</th><th>Status</th><th>What came back</th><th>Expected</th><th></th></tr></thead><tbody>${b.evidence.map(r=>`<tr><td>${esc(r.step)}</td><td>${esc(r.status)}</td><td>${esc(r.value)}</td><td>${esc(r.expected)}</td><td class="${String(r.result).includes("BUG")?"bad":r.result?"ok":""}">${esc(r.result)}</td></tr>`).join("")}</tbody></table></div></div>`:"";
+ const sc=b.script?`<details class="code det"><summary>Reproduce it: ${b.script.includes("(async () =>")?"browser console script":"API request"}</summary>${b.script.includes("(async () =>")?`<p class="how">Open UAT, log in to the company, press F12 → Console, paste and press Enter (the first time Chrome asks you to type <code>allow pasting</code>). It prints a table with ✅ / ❌ per step and deletes anything it created. All ✅ means fixed.</p>`:""}<button class="btn ghost sm" type="button" data-act="cscript" data-id="${esc(b.id)}">Copy script</button><pre>${esc(b.script)}</pre></details>`:"";
+ return ev+sc;
+}
+
+function card(b){
+ const steps=(b.steps||[]).map(s=>`<li>${esc(s)}</li>`).join("");
+ const rels=(b.rels&&b.rels.length?b.rels:[b.found]).filter(Boolean);
+ const cu=safeUrl(b.cu)?`<a href="${esc(b.cu)}" target="_blank" rel="noopener">ClickUp task ↗</a>`:b.cu?`ClickUp: ${esc(b.cu)}`:`<span>Not in ClickUp yet</span>`;
+ const u=IMGURL[b.img];
+ const img=b.img?`<div class="shot">${u?`<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Screenshot for ${esc(b.id)}" loading="lazy"></a>`:`<span class="note">Loading screenshot…</span>`}</div>`:"";
+ const stSel=admin?`<label>Status <select data-act="status" data-id="${esc(b.id)}">${STS.map(s=>`<option${s===b.status?" selected":""}>${esc(s)}</option>`).join("")}</select></label>`:"";
+ const edit=canEditBug(b)?`<button class="btn ghost sm" type="button" data-act="edit" data-id="${esc(b.id)}">Edit</button>`:"";
+ return `<article class="bug" id="${esc(b.id)}"><div><span class="tag">${esc(b.id)}</span><br><span class="sev ${esc(b.sev)}">${esc(SEV[b.sev]||b.sev)}</span><span class="mod">${esc(MODN[b.mod]||b.mod)}${b.area?" · "+esc(b.area):""}</span><span class="st ${esc(String(b.status).split(/[ ']/)[0])}">${esc(b.status)}</span><span class="src ${b.src==="api"?"api":""}">${b.src==="api"?"API":"UI"}</span></div>
+ <div><h3>${esc(b.title)}</h3>${b.where?`<p class="ep">${esc(b.where)}</p>`:""}<ol class="steps">${steps}</ol>
+ <div class="ea"><div><strong>Expected</strong>${esc(b.exp)}</div><div class="act"><strong>Actual</strong>${esc(b.act)}</div></div>${img}
+ ${b.notes?`<p class="meta"><span><b>Notes:</b> ${esc(b.notes)}</span></p>`:""}${detailsHtml(b)}
+ <div class="meta"><span class="rels"><b>Seen in:</b> ${rels.map(r=>`<span>${esc(r)}</span>`).join("→")}</span>${b.fixedIn?`<span><b>Fixed in:</b> ${esc(b.fixedIn)}</span>`:""}<span>Reported ${b.byLabel?"by "+esc(b.byLabel)+", ":""}${esc(fmtD(b.at))}</span></div>
+ <div class="cu">${cu}<button class="btn sm" type="button" data-act="clink" data-id="${esc(b.id)}">Copy link</button><button class="btn ghost sm" type="button" data-act="ctitle" data-id="${esc(b.id)}">Copy ClickUp title</button><button class="btn ghost sm" type="button" data-act="cbody" data-id="${esc(b.id)}">Copy details</button></div>
+ <div class="acts">${edit}${stSel}</div></div></article>`;
+}
+
+async function loadImgUrls(paths){
+ const need=[...new Set(paths)].filter(p=>!(p in IMGURL));if(!need.length||!sb)return;
+ need.forEach(p=>IMGURL[p]=null);
+ const {data,error}=await sb.storage.from("shots").createSignedUrls(need,3600);
+ if(error)return;
+ (data||[]).forEach(d=>{if(d.signedUrl)IMGURL[d.path]=d.signedUrl});
+ document.querySelectorAll(".shot .note").length&&render();
+}
+async function signedUrl(path){await loadImgUrls([path]);return IMGURL[path]}
+
+function renderRel(){
+ const r=CFG.releases||[],cur=CFG.current||"";
+ let h=`<b>Current release:</b> ${cur?esc(cur):"none set yet"}`;
+ if(admin){h+=`<details><summary>Manage releases</summary>
+ <div class="line"><input id="newRel" maxlength="40" placeholder="New release name, e.g. UAT-15-12"><button class="btn sm" type="button" id="startRel">Start release</button></div>
+ <p class="note">Starting a release makes it current and adds it to every open bug (${BUGS.filter(isOpen).length} now), keeping their ids.</p>
+ ${cur?`<div class="line"><input id="renRel" maxlength="40" value="${esc(cur)}"><button class="btn ghost sm" type="button" id="renBtn">Rename current</button></div>`:""}
+ <p class="note">All releases: ${r.map(esc).join(" → ")||"none"}</p></details>`}
+ $("relBox").innerHTML=h;
+}
+
+async function rpc(name,args,okMsg){
+ if(busy)return false;busy=true;say("Saving…");
+ const {data,error}=await sb.rpc(name,args);busy=false;
+ if(error){say(errText(error),"err");return false}
+ say(typeof okMsg==="function"?okMsg(data):okMsg||"Saved.","okm");await loadAll();return data??true;
+}
+$("relBox").addEventListener("click",e=>{
+ if(e.target.id==="startRel"){const n=($("newRel").value||"").trim();if(n)rpc("start_release",{p_name:n},k=>`${n} started; ${k} open bugs carried over with their ids.`)}
+ if(e.target.id==="renBtn"){const n=($("renRel").value||"").trim();if(n&&n!==CFG.current)rpc("rename_release",{p_old:CFG.current,p_new:n},"Release renamed to "+n+".")}
+});
+
+function textFor(b,full){
+ const t=`[${b.id}] ${b.title}`;if(!full)return t;
+ return `${t}\nSeverity: ${SEV[b.sev]} · Module: ${MODN[b.mod]||b.mod}${b.area?" / "+b.area:""} · ${b.src==="api"?"API only":"UI"}\n${b.where?"Where: "+b.where+"\n":""}\nSteps:\n${(b.steps||[]).map((s,i)=>(i+1)+". "+s).join("\n")}\n\nExpected: ${b.exp}\nActual: ${b.act}\n\nSeen in: ${(b.rels||[b.found]).join(" → ")}\nOn the board: ${bugLink(b.id)}`;
+}
+async function copy(btn,text){
+ try{await navigator.clipboard.writeText(text);const o=btn.textContent;btn.textContent="Copied";setTimeout(()=>btn.textContent=o,1500)}
+ catch(e){let ta=btn.parentElement.querySelector("textarea.copybox");if(!ta){ta=document.createElement("textarea");ta.className="copybox";ta.rows=4;btn.parentElement.appendChild(ta)}ta.value=text;ta.select();btn.textContent="Selected, press Ctrl+C"}
+}
+$("list").addEventListener("click",e=>{
+ const t=e.target.closest("[data-act]");if(!t||t.tagName==="SELECT")return;const b=BUGS.find(x=>x.id===t.dataset.id);if(!b)return;
+ if(t.dataset.act==="edit")openForm(b);
+ if(t.dataset.act==="ctitle")copy(t,textFor(b,false));
+ if(t.dataset.act==="cbody")copy(t,textFor(b,true));
+ if(t.dataset.act==="clink")copy(t,bugLink(b.id));
+ if(t.dataset.act==="cscript")copy(t,b.script||"");
+});
+$("list").addEventListener("change",e=>{const s=e.target.closest("select[data-act=status]");if(s)rpc("set_status",{p_id:s.dataset.id,p_status:s.value},s.dataset.id+" is now "+s.value+".")});
+$("q").addEventListener("input",e=>{F.q=e.target.value;render()});
+window.addEventListener("hashchange",()=>{render.jumped=false;render()});
+
+function fillSelects(){
+ $("f-mod").innerHTML=`<option value="">Choose…</option>`+MODS.map(([p,n])=>`<option value="${p}">${esc(n)} (${p})</option>`).join("");
+ const rs=CFG.releases||[];$("f-rel").innerHTML=(rs.length?rs:[""]).map(r=>`<option${r===CFG.current?" selected":""} value="${esc(r)}">${esc(r||"No release set: ask the owner")}</option>`).join("");
+}
+function openForm(b){
+ editing=b||null;fillSelects();$("formMsg").textContent="";
+ $("formTitle").textContent=b?"Edit "+b.id:"Report a bug";
+ const v=(id,x)=>$(id).value=x??"";
+ v("f-title",b?.title);v("f-mod",b?.mod);v("f-area",b?.area);v("f-sev",b?.sev);v("f-src",b?.src||"ui");v("f-where",b?.where);
+ v("f-steps",(b?.steps||[]).join("\n"));v("f-exp",b?.exp);v("f-act",b?.act);v("f-cu",b?.cu);v("f-notes",b?.notes);v("f-script",b?.script);$("f-img").value="";
+ if(b)v("f-rel",b.found);
+ $("f-mod").disabled=!!b;
+ $("imgHint").textContent=b?.img?"PNG or JPG. Replaces the current screenshot.":"PNG or JPG, up to 5 MB.";
+ $("formBand").hidden=false;$("formBand").scrollIntoView({behavior:"smooth"});$("f-title").focus();
+}
+$("cancelBtn").onclick=()=>{$("formBand").hidden=true;editing=null};
+$("addBtn").onclick=()=>openForm(null);
+
+async function uploadShot(file){
+ if(file.size>5*1024*1024)throw new Error("Screenshot is larger than 5 MB.");
+ const ext=(file.name.split(".").pop()||"png").toLowerCase().replace(/[^a-z0-9]/g,"")||"png";
+ const path=`${crypto.randomUUID()}.${ext}`;
+ const {error}=await sb.storage.from("shots").upload(path,file,{contentType:file.type||"image/png",upsert:false});
+ if(error)throw error;return path;
+}
+
+$("bugForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(busy)return;
+ const g=id=>$(id).value.trim();
+ const d={title:g("f-title"),mod:g("f-mod"),area:g("f-area"),sev:g("f-sev"),src:g("f-src"),where_at:g("f-where"),steps:g("f-steps").split("\n").map(s=>s.trim()).filter(Boolean),exp:g("f-exp"),act:g("f-act"),found:g("f-rel"),cu:g("f-cu"),notes:g("f-notes"),script:$("f-script").value.trim()};
+ const miss=[["title","Title"],["mod","Module"],["sev","Severity"],["exp","Expected"],["act","Actual"]].filter(([k])=>!d[k]).map(x=>x[1]);
+ if(!d.steps.length)miss.push("Steps");if(!d.found)miss.push("Release");
+ const msg=$("formMsg");
+ if(miss.length){msg.className="err";msg.textContent="Please fill in: "+miss.join(", ")+".";return}
+ if(d.cu&&!safeUrl(d.cu)&&!/^[\w-]{3,}$/.test(d.cu)){msg.className="err";msg.textContent="ClickUp link must start with https://";return}
+ busy=true;$("saveBtn").disabled=true;msg.className="";msg.textContent="Saving…";
+ try{
+  const file=$("f-img").files[0];
+  if(file)d.img=await uploadShot(file);
+  if(editing){
+   const patch={title:d.title,area:d.area,sev:d.sev,src:d.src,where_at:d.where_at,steps:d.steps,exp:d.exp,act:d.act,found:d.found,cu:d.cu,notes:d.notes,script:d.script,log:(editing.log||[]).concat([{at:new Date().toISOString(),by:meRow?.display_name||me.email,what:"Edited"}]).slice(-30)};
+   if(d.img)patch.img=d.img;
+   const {error}=await sb.from("bugs").update(patch).eq("id",editing.id);if(error)throw error;
+   msg.className="okm";msg.textContent=editing.id+" saved.";
+  }else{
+   const {data:id,error}=await sb.rpc("create_bug",{p:d});if(error)throw error;
+   msg.className="okm";msg.textContent=id+" saved. Put ["+id+"] at the start of its ClickUp title.";
+   $("bugForm").reset();fillSelects();
+  }
+  editing=null;await loadAll();
+ }catch(err){msg.className="err";msg.textContent="Could not save: "+errText(err)}
+ busy=false;$("saveBtn").disabled=false;
+});
+
+/* ---------- admin: members and screenshots by file name ---------- */
+function renderAdmin(){
+ $("adminBand").hidden=!admin;if(!admin)return;
+ $("members").innerHTML=MEMBERS.map(m=>`<tr><td data-l="Name">${esc(m.display_name||"—")}</td><td data-l="Email">${esc(m.email)}</td><td data-l="Joined" class="n">${esc(fmtD(m.created_at))}</td><td data-l="Access"><select data-uid="${esc(m.user_id)}" aria-label="Access for ${esc(m.email)}">${Object.entries(ROLE).map(([k,v])=>`<option value="${k}"${k===m.role?" selected":""}>${v}</option>`).join("")}</select></td></tr>`).join("");
+}
+$("members").addEventListener("change",e=>{const s=e.target.closest("select[data-uid]");if(s)rpc("set_member_role",{p_user:s.dataset.uid,p_role:s.value},"Access updated.")});
+$("shotFiles").addEventListener("change",async e=>{
+ const files=[...e.target.files],out=[];if(!files.length)return;
+ for(const f of files){
+  const m=f.name.match(/([A-Z]{2,4}-\d{3})/i),o=f.name.match(/BUG-(\d{1,3})/i);
+  const b=m?BUGS.find(x=>x.id===m[1].toUpperCase()):o?BUGS.find(x=>x.alias==="BUG-"+o[1].padStart(2,"0")):null;
+  if(!b){out.push(f.name+": no matching bug");continue}
+  try{const path=await uploadShot(f);const {error}=await sb.from("bugs").update({img:path}).eq("id",b.id);if(error)throw error;out.push(f.name+" → "+b.id)}
+  catch(err){out.push(f.name+": "+errText(err))}
+ }
+ $("shotMsg").textContent=out.join(" · ");e.target.value="";await loadAll();
+});
+
+/* ---------- data ---------- */
+async function loadAll(){
+ const [b,r]=await Promise.all([sb.from("bugs").select("*"),sb.from("releases").select("*").order("started_at")]);
+ if(b.error||r.error){say("Bugs unavailable: "+errText(b.error||r.error),"err");return}
+ BUGS=b.data.map(fromRow);CFG={releases:r.data.map(x=>x.name),current:(r.data.find(x=>x.is_current)||{}).name||""};
+ if(admin){const m=await sb.from("members").select("*").order("created_at");if(!m.error)MEMBERS=m.data}
+ loaded=true;render();renderAdmin();
+}
+const scheduleLoad=()=>{clearTimeout(loadTimer);loadTimer=setTimeout(loadAll,400)};
+
+/* ---------- reports ---------- */
+const imgCache={};
+const repOpts=()=>({rel:$("r-rel").value,mod:$("r-mod").value,st:$("r-st").value,sev:$("r-sev").value,img:$("r-img").checked});
+function openRep(){
+ const rs=CFG.releases||[];
+ $("r-rel").innerHTML=`<option value="all">All releases</option>`+rs.map(r=>`<option value="${esc(r)}"${r===CFG.current?" selected":""}>${esc(r)}${r===CFG.current?" (current)":""}</option>`).join("");
+ $("r-mod").innerHTML=`<option value="all">All modules</option>`+MODS.filter(m=>BUGS.some(b=>b.mod===m[0])).map(([p,n])=>`<option value="${p}">${esc(n)}</option>`).join("");
+ $("repMsg").textContent="";$("repBand").hidden=false;$("repBand").scrollIntoView({behavior:"smooth"});
+}
+$("repBtn").onclick=openRep;$("repCancel").onclick=()=>$("repBand").hidden=true;
+function pick(o){
+ const mi=Object.fromEntries(MODS.map((m,i)=>[m[0],i]));
+ return BUGS.filter(b=>(o.rel==="all"||(b.rels||[b.found]).includes(o.rel))&&(o.mod==="all"||b.mod===o.mod)&&(o.st==="all"||(o.st==="open"?isOpen(b):o.st==="closed"?!isOpen(b):b.status===o.st))&&(o.sev==="all"||o.sev.includes(b.sev)))
+  .sort((a,b)=>(mi[a.mod]-mi[b.mod])||(SR[a.sev]-SR[b.sev])||a.id.localeCompare(b.id));
+}
+function scopeText(o){
+ const st={open:"open bugs",all:"all bugs",New:"new bugs",Fixed:"fixed bugs waiting for retest",closed:"closed bugs"}[o.st];
+ const sv={all:"",ch:"Critical and High ",c:"Critical ",h:"High ",m:"Medium ",l:"Low "}[o.sev];
+ return `${sv}${st}, ${o.mod==="all"?"all modules":MODN[o.mod]}, ${o.rel==="all"?"all releases":"release "+o.rel}`;
+}
+async function imgData(id){
+ if(id in imgCache)return imgCache[id];
+ try{const su=await signedUrl(id);if(!su)throw 0;const r=await fetch(su);if(!r.ok)throw 0;const bl=await r.blob();imgCache[id]=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=no;fr.readAsDataURL(bl)})}catch(e){imgCache[id]=null}
+ return imgCache[id];
+}
+async function namesFor(L){const m={};L.forEach(b=>m[b.by]=b.byLabel);return id=>m[id]||""}
+const stamp=()=>new Date().toLocaleString(undefined,{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+const fileBase=o=>["Orchida-UAT-bugs",o.mod==="all"?"":o.mod,o.rel==="all"?"":o.rel,new Date().toISOString().slice(0,10)].filter(Boolean).join("_").replace(/[^\w.-]+/g,"-");
+function counts(L){const c={c:0,h:0,m:0,l:0};L.forEach(b=>c[b.sev]++);return c}
+
+async function buildHtml(o,L){
+ const who=await namesFor(L),c=counts(L),mods=MODS.filter(m=>L.some(b=>b.mod===m[0]));
+ const imgs={};if(o.img)for(const b of L)if(b.img)imgs[b.id]=await imgData(b.img);
+ const stc={};L.forEach(b=>stc[b.status]=(stc[b.status]||0)+1);
+ const top=L.filter(b=>isOpen(b)&&(b.sev==="c"||b.sev==="h"));
+ const cardH=b=>`<article class="bug"><div class="l"><b>${esc(b.id)}</b><span class="sev ${b.sev}">${SEV[b.sev]}</span><span>${esc(b.status)}</span><span>${b.src==="api"?"API only":"UI"}</span></div><div><h3>${esc(b.title)}</h3><p class="mut">${esc(MODN[b.mod]||b.mod)}${b.area?" · "+esc(b.area):""}${b.where?" · "+esc(b.where):""}</p><ol>${(b.steps||[]).map(s=>`<li>${esc(s)}</li>`).join("")}</ol><div class="ea"><div><strong>Expected</strong>${esc(b.exp)}</div><div class="act"><strong>Actual</strong>${esc(b.act)}</div></div>${imgs[b.id]?`<img src="${imgs[b.id]}" alt="Screenshot for ${esc(b.id)}">`:""}${b.notes?`<p class="mut"><b>Notes:</b> ${esc(b.notes)}</p>`:""}${(b.evidence||[]).length?`<table><thead><tr><th>Step</th><th>Status</th><th>What came back</th><th>Expected</th><th></th></tr></thead><tbody>${b.evidence.map(r=>`<tr><td>${esc(r.step)}</td><td>${esc(r.status)}</td><td>${esc(r.value)}</td><td>${esc(r.expected)}</td><td>${esc(String(r.result).replace(/[✅❌] ?/,""))}</td></tr>`).join("")}</tbody></table>`:""}${b.script?`<details><summary class="mut">Reproduce it (script)</summary><pre style="font-size:11px;white-space:pre-wrap;background:#f4f7f8;padding:8px">${esc(b.script)}</pre></details>`:""}<p class="mut">Seen in ${esc((b.rels||[b.found]).join(" → "))}${b.fixedIn?" · fixed in "+esc(b.fixedIn):""} · reported ${who(b.by)?"by "+esc(who(b.by))+", ":""}${esc(fmtD(b.at))}${safeUrl(b.cu)?` · <a href="${esc(b.cu)}">ClickUp task</a>`:""} · <a href="${esc(bugLink(b.id))}">open on the board</a></p></div></article>`;
+ return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orchida UAT bugs ${esc(fileBase(o))}</title>
+<style>:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#fff;color:#14161a;font:15px/1.5 Inter,Segoe UI,system-ui,sans-serif}.w{max-width:1040px;margin:0 auto;padding:32px 20px}h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.01em;margin:0}h1{font-size:34px;line-height:1.1}h2{font-size:24px;margin:34px 0 4px;border-bottom:2px solid #14161a;padding-bottom:6px}h3{font-size:16px;margin:0 0 2px}.mut{color:#4a5258;font-size:13px;margin:6px 0 0}.tip{background:#f4f7f8;border-left:3px solid #0b5d63;padding:8px 12px;font-size:13px;margin-top:12px}.figs{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:20px}.figs div{border-top:2px solid #14161a;padding-top:6px}.figs b{display:block;font:400 28px Georgia,serif}.figs span{font-size:13px;color:#4a5258}table{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}th{text-align:left;border-bottom:2px solid #14161a;padding:6px 8px}td{border-bottom:1px solid #dfe3e6;padding:6px 8px}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}.bug{display:grid;grid-template-columns:110px 1fr;gap:16px;border-top:1px solid #dfe3e6;padding:14px 0;break-inside:avoid}.l{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#4a5258}.l b{font-size:14px;color:#14161a}.sev{color:#fff;font-weight:600;padding:1px 7px;border-radius:3px;width:max-content}.sev.c{background:#6d0f14}.sev.h{background:#b4232a}.sev.m{background:#a35f00}.sev.l{background:#6b7280}ol{margin:6px 0 0;padding-left:20px}.ea{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.ea div{background:#f4f7f8;padding:8px 10px;font-size:13px;white-space:pre-wrap}.ea strong{display:block;font-size:11px;color:#4a5258;white-space:normal}.ea .act strong{color:#b4232a}img{display:block;max-width:100%;max-height:380px;border:1px solid #dfe3e6;margin-top:10px}a{color:#0b5d63}ul{margin:8px 0 0;padding-left:20px}
+@media print{.tip{display:none}.w{padding:0}h2{break-after:avoid}@page{size:A4;margin:14mm}}@media(max-width:640px){.figs{grid-template-columns:repeat(2,1fr)}.bug,.ea{grid-template-columns:1fr}}</style></head><body><div class="w">
+<h1>Orchida UAT bugs: ${L.length} ${o.st==="open"?"open":""} ${L.length===1?"bug":"bugs"}</h1>
+<p class="mut">Scope: ${esc(scopeText(o))}. Generated ${esc(stamp())} from the Orchida UAT bug board. Ids are permanent: use them in ClickUp titles.</p>
+<p class="tip">To save as PDF: press Ctrl+P (Cmd+P on Mac) and choose "Save as PDF".</p>
+<div class="figs"><div><b>${L.length}</b><span>bugs in this report</span></div><div><b>${c.c}</b><span>critical</span></div><div><b>${c.h}</b><span>high</span></div><div><b>${c.m}</b><span>medium</span></div><div><b>${c.l}</b><span>low</span></div></div>
+<h2>By module and severity</h2><table><thead><tr><th>Module</th><th class="n">Critical</th><th class="n">High</th><th class="n">Medium</th><th class="n">Low</th><th class="n">Total</th></tr></thead><tbody>${mods.map(([p,n])=>{const k=counts(L.filter(b=>b.mod===p));return `<tr><td>${esc(n)}</td><td class="n">${k.c}</td><td class="n">${k.h}</td><td class="n">${k.m}</td><td class="n">${k.l}</td><td class="n"><b>${k.c+k.h+k.m+k.l}</b></td></tr>`}).join("")}</tbody></table>
+<p class="mut">By status: ${Object.entries(stc).map(([k,v])=>esc(k)+" "+v).join(" · ")}</p>
+${top.length?`<h2>Fix first</h2><ul>${top.map(b=>`<li><b>${esc(b.id)}</b> (${SEV[b.sev]}) ${esc(b.title)}</li>`).join("")}</ul>`:""}
+${mods.map(([p,n])=>{const bs=L.filter(b=>b.mod===p);return `<h2>${esc(n)} <span class="mut">(${bs.length})</span></h2>${bs.map(cardH).join("")}`}).join("")}
+${L.length?"":`<p>No bugs match this scope.</p>`}
+</div></body></html>`;
+}
+
+const pdfSafe=s=>String(s??"").replace(/→/g,"->").replace(/[←]/g,"<-").replace(/[…⋯]/g,"...").replace(/[‐-―]/g,"-").replace(/[✅❌]/g,"").replace(/[^\x09\x0a\x0d\x20-\x7e -ÿ‘’“”•]/g,"?");
+async function buildPdf(o,L){
+ if(!window.jspdf)throw new Error("The PDF library did not load. Use Download HTML and print it to PDF.");
+ const who=await namesFor(L),c=counts(L),mods=MODS.filter(m=>L.some(b=>b.mod===m[0]));
+ const doc=new window.jspdf.jsPDF({unit:"pt",format:"a4"});const M=42,W=doc.internal.pageSize.getWidth()-2*M,H=doc.internal.pageSize.getHeight();let y=M;
+ const SC={c:[109,15,20],h:[180,35,42],m:[163,95,0],l:[107,114,128]};
+ const need=h=>{if(y+h>H-M){doc.addPage();y=M}};
+ const txt=(s,size=10,style="normal",col=[20,22,26],indent=0,gap=3)=>{doc.setFont("helvetica",style);doc.setFontSize(size);doc.setTextColor(...col);const lines=doc.splitTextToSize(pdfSafe(s),W-indent);for(const ln of lines){need(size*1.25);doc.text(ln,M+indent,y+size);y+=size*1.25}y+=gap};
+ txt("Orchida UAT bugs: "+L.length+(o.st==="open"?" open":"")+(L.length===1?" bug":" bugs"),20,"bold",[20,22,26],0,4);
+ txt("Scope: "+scopeText(o)+". Generated "+stamp()+" from the Orchida UAT bug board. Ids are permanent: use them in ClickUp titles.",9,"normal",[74,82,88],0,10);
+ const tbl=(head,body,foot)=>{if(!doc.autoTable)return;doc.autoTable({startY:y,head:[head],body,margin:{left:M,right:M},styles:{font:"helvetica",fontSize:9,cellPadding:4},headStyles:{fillColor:[11,93,99]},theme:"grid"});y=doc.lastAutoTable.finalY+14};
+ tbl(["Bugs","Critical","High","Medium","Low"],[[L.length,c.c,c.h,c.m,c.l]]);
+ tbl(["Module","Critical","High","Medium","Low","Total"],mods.map(([p,n])=>{const k=counts(L.filter(b=>b.mod===p));return [n,k.c,k.h,k.m,k.l,k.c+k.h+k.m+k.l]}));
+ const top=L.filter(b=>isOpen(b)&&(b.sev==="c"||b.sev==="h"));
+ if(top.length){txt("Fix first",13,"bold",[20,22,26],0,4);top.forEach(b=>txt("- "+b.id+" ("+SEV[b.sev]+") "+b.title,10,"normal",[20,22,26],8,1));y+=8}
+ for(const [p,n] of mods){
+  doc.addPage();y=M;txt(n+" ("+L.filter(b=>b.mod===p).length+")",16,"bold",[20,22,26],0,6);
+  for(const b of L.filter(x=>x.mod===p)){
+   need(90);doc.setDrawColor(223,227,230);doc.line(M,y,M+W,y);y+=8;
+   doc.setFillColor(...SC[b.sev]);doc.roundedRect(M,y,54,15,2,2,"F");doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(255,255,255);doc.text(SEV[b.sev],M+27,y+10.5,{align:"center"});
+   doc.setTextColor(20,22,26);doc.setFontSize(11);doc.text(pdfSafe(b.id),M+62,y+11);doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(74,82,88);doc.text(pdfSafe(b.status+" · "+(b.src==="api"?"API only":"UI")+(b.area?" · "+b.area:"")),M+120,y+11);y+=22;
+   txt(b.title,11,"bold",[20,22,26],0,2);
+   if(b.where)txt(b.where,9,"normal",[74,82,88],0,4);
+   txt("Steps",9,"bold",[74,82,88],0,1);(b.steps||[]).forEach((s,i)=>txt((i+1)+". "+s,10,"normal",[20,22,26],8,1));y+=3;
+   txt("Expected",9,"bold",[74,82,88],0,1);txt(b.exp,10,"normal",[20,22,26],8,3);
+   txt("Actual",9,"bold",[180,35,42],0,1);txt(b.act,10,"normal",[20,22,26],8,3);
+   if(b.notes)txt("Notes: "+b.notes,9,"normal",[74,82,88],0,3);
+   if(o.img&&b.img){const d=await imgData(b.img);if(d){try{const pr=doc.getImageProperties(d);let w=Math.min(W,pr.width*.6),h=w*pr.height/pr.width;if(h>300){h=300;w=h*pr.width/pr.height}need(h+8);doc.addImage(d,pr.fileType||"PNG",M,y,w,h);y+=h+8}catch(e){}}}
+   if((b.evidence||[]).length&&doc.autoTable){need(40);txt("Evidence"+(b.evAt?": "+b.evAt:""),9,"bold",[74,82,88],0,1);doc.autoTable({startY:y,head:[["Step","Status","What came back","Expected","Result"]],body:b.evidence.map(r=>[pdfSafe(r.step),String(r.status),pdfSafe(r.value),pdfSafe(r.expected),pdfSafe(String(r.result).replace(/[✅❌] ?/,""))]),margin:{left:M,right:M},styles:{font:"helvetica",fontSize:7.5,cellPadding:3},headStyles:{fillColor:[11,93,99]},theme:"grid"});y=doc.lastAutoTable.finalY+8}
+   txt("Seen in "+(b.rels||[b.found]).join(" -> ")+(b.fixedIn?" · fixed in "+b.fixedIn:"")+" · reported "+(who(b.by)?"by "+who(b.by)+", ":"")+fmtD(b.at)+(safeUrl(b.cu)?" · ClickUp: "+b.cu:"")+" · board: "+bugLink(b.id),8,"normal",[74,82,88],0,10);
+  }
+ }
+ const pages=doc.getNumberOfPages();for(let i=1;i<=pages;i++){doc.setPage(i);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(120,128,134);doc.text("Orchida UAT bugs · "+pdfSafe(scopeText(o))+" · page "+i+" of "+pages,M,H-20)}
+ return doc.output("blob");
+}
+
+async function download(kind){
+ const o=repOpts(),L=pick(o),msg=$("repMsg");
+ if(!L.length){msg.className="err";msg.textContent="No bugs match this scope.";return}
+ msg.className="";msg.textContent="Building the "+kind.toUpperCase()+" report ("+L.length+" bugs)…";
+ try{
+  const data=kind==="pdf"?await buildPdf(o,L):await buildHtml(o,L);
+  saveFile(fileBase(o)+"."+kind,data,kind==="pdf"?"application/pdf":"text/html");
+  msg.className="okm";msg.textContent="Report ready: "+L.length+" bugs.";
+ }catch(e){msg.className="err";msg.textContent=e.code==="declined"?"Download cancelled.":e.code==="rate_limited"?"A download is already waiting for your answer.":"Could not build the report: "+(e.message||e.code)}
+}
+$("dlHtml").onclick=()=>download("html");$("dlPdf").onclick=()=>download("pdf");
+
+function saveFile(name,data,type){
+ const blob=data instanceof Blob?data:new Blob([data],{type:type+";charset=utf-8"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+ setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+}
+
+render();
+/* ---------- login ---------- */
+let authMode="in";
+function setAuthMode(m){
+ authMode=m;$("authTitle").textContent=m==="in"?"Sign in":"Create your account";
+ $("a-name-row").hidden=m==="in";$("a-submit").textContent=m==="in"?"Sign in":"Create account";
+ $("a-switch").textContent=m==="in"?"New here? Create an account":"Already have an account? Sign in";
+ $("a-pass").autocomplete=m==="in"?"current-password":"new-password";$("a-msg").textContent="";
+}
+$("a-switch").onclick=()=>setAuthMode(authMode==="in"?"up":"in");
+$("authForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const email=$("a-email").value.trim(),pass=$("a-pass").value,name=$("a-name").value.trim(),msg=$("a-msg");
+ const bad=t=>{msg.className="err";msg.textContent=t};
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return bad("Enter a valid email address.");
+ if(pass.length<8)return bad("The password must be at least 8 characters.");
+ if(authMode==="up"&&!name)return bad("Enter your name, so the team knows who reported each bug.");
+ $("a-submit").disabled=true;msg.className="";msg.textContent=authMode==="in"?"Signing in…":"Creating your account…";
+ const res=authMode==="in"?await sb.auth.signInWithPassword({email,password:pass}):await sb.auth.signUp({email,password:pass,options:{data:{display_name:name}}});
+ $("a-submit").disabled=false;
+ if(res.error)return bad(res.error.message==="Invalid login credentials"?"Wrong email or password.":res.error.message);
+ if(authMode==="up"&&!res.data.session)return bad("Account created, but email confirmation is still switched on in Supabase. The owner turns it off (Authentication → Sign In / Providers → Email → Confirm email); then sign in.");
+ msg.textContent="";$("a-pass").value="";
+});
+$("signOut").onclick=()=>sb.auth.signOut();
+
+async function enter(session){
+ if(!session){
+  me=null;meRow=null;role="none";admin=false;BUGS=[];MEMBERS=[];loaded=false;IMGURL={};
+  if(chan){sb.removeChannel(chan);chan=null}
+  $("app").hidden=true;$("authBand").hidden=false;setAuthMode("in");return;
+ }
+ me=session.user;$("authBand").hidden=true;$("app").hidden=false;
+ const {data}=await sb.from("members").select("*").eq("user_id",me.id).maybeSingle();
+ meRow=data;role=data?.role||"none";admin=role==="admin";
+ $("who").textContent=(data?.display_name||me.email)+" · "+(ROLE[role]||"no access yet");
+ $("addBtn").hidden=!canWrite();
+ if(!["admin","contributor","viewer"].includes(role)){
+  BUGS=[];loaded=true;render();renderAdmin();
+  say(role==="blocked"?"Your access to this board was removed. Ask the owner.":"Your account has no access yet. Ask the owner.","err");return;
+ }
+ say(admin?"Admin: you review bugs, change status, and manage releases and team access.":role==="viewer"?"You can read this board. Ask the owner for Contributor access to report bugs.":"You can report bugs and edit your own while they are New. The board updates live.");
+ await loadAll();
+ if(!chan)chan=sb.channel("board").on("postgres_changes",{event:"*",schema:"public",table:"bugs"},scheduleLoad).on("postgres_changes",{event:"*",schema:"public",table:"releases"},scheduleLoad).subscribe();
+}
+
+(function boot(){
+ if(!window.supabase||CONFIG.url.startsWith("__")){$("authBand").hidden=false;$("authForm").hidden=true;$("a-setup").hidden=false;return}
+ sb=window.supabase.createClient(CONFIG.url,CONFIG.key,{auth:{persistSession:true,autoRefreshToken:true}});
+ let last;
+ sb.auth.onAuthStateChange((ev,session)=>{const id=session?.user?.id||null;if(id===last&&ev!=="INITIAL_SESSION")return;last=id;setTimeout(()=>enter(session),0)});
+})();
+}
+</script>
+</body>
+</html>
