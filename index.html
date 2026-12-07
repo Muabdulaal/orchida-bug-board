@@ -68,9 +68,9 @@ p{margin:0}
 .src{display:inline-block;margin-top:6px;padding:1px 7px;border-radius:3px;font-size:11px;font-weight:700;border:1px solid var(--teal);color:var(--teal)}
 .src.api{background:var(--teal);color:#fff}
 .lay{display:inline-block;margin-top:6px;margin-left:4px;padding:1px 7px;border-radius:3px;font-size:11px;font-weight:700;border:1px solid var(--soft);color:var(--soft)}
-.lay.fe{border-color:#7c3aed;color:#7c3aed}.lay.be{border-color:#0369a1;color:#0369a1}.lay.both{border-color:var(--md);color:var(--md)}
-:root[data-theme=dark] .lay.fe{border-color:#b69cff;color:#b69cff}:root[data-theme=dark] .lay.be{border-color:#7cc4f0;color:#7cc4f0}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .lay.fe{border-color:#b69cff;color:#b69cff}:root:not([data-theme=light]) .lay.be{border-color:#7cc4f0;color:#7cc4f0}}
+.lay.fe{border-color:#7c3aed;color:#7c3aed}.lay.be{border-color:#0369a1;color:#0369a1}.lay.both{border-color:var(--md);color:var(--md)}.lay.either{border-color:#b45309;color:#b45309}
+:root[data-theme=dark] .lay.fe{border-color:#b69cff;color:#b69cff}:root[data-theme=dark] .lay.be{border-color:#7cc4f0;color:#7cc4f0}:root[data-theme=dark] .lay.either{border-color:#f5b971;color:#f5b971}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .lay.fe{border-color:#b69cff;color:#b69cff}:root:not([data-theme=light]) .lay.be{border-color:#7cc4f0;color:#7cc4f0}:root:not([data-theme=light]) .lay.either{border-color:#f5b971;color:#f5b971}}
 .ep{margin-top:6px;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
 ol.steps{margin:8px 0 0;padding-left:20px;font-size:15px}
 .ea{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}
@@ -176,7 +176,7 @@ td select{font:14px Inter,sans-serif;padding:5px 8px;border:1px solid var(--rule
    <div><label for="f-area">Screen or sub-module</label><input id="f-area" maxlength="60" placeholder="Company Roles, Clients, Add Invoice…"></div>
    <div><label for="f-sev">Severity <span class="req">*</span></label><select id="f-sev"><option value="">Choose…</option><option value="c">Critical: blocks work or loses data</option><option value="h">High: main flow broken, no workaround</option><option value="m">Medium: wrong result, workaround exists</option><option value="l">Low: cosmetic, wording, minor</option></select></div>
    <div><label for="f-src">Where it shows <span class="req">*</span></label><select id="f-src"><option value="ui">UI: can be reproduced on the dashboard</option><option value="api">API only: needs an API call to see it</option></select></div>
-   <div><label for="f-layer">Fix side</label><select id="f-layer"><option value="unknown">Not sure yet</option><option value="fe">Front-end: the fix is in the web app only</option><option value="be">Back-end: the fix is in the API / database only</option><option value="both">Both: front-end and back-end</option></select><p class="hint">Who has to fix it. Leave "Not sure yet" if you don't know; the admin sets it in review.</p></div>
+   <div><label for="f-layer">Fix side</label><select id="f-layer"><option value="unknown">Not sure yet</option><option value="fe">Front-end: the fix is in the web app only</option><option value="be">Back-end: the fix is in the API / database only</option><option value="both">Both: front-end and back-end must each change</option><option value="either">Either: front-end or back-end, one fix is enough</option></select><p class="hint">Who has to fix it. Leave "Not sure yet" if you don't know; the admin sets it in review.</p></div>
    <div class="full"><label for="f-where">Screen path or endpoint</label><input id="f-where" maxlength="200" placeholder="Security → Company Roles → Add Role   or   POST /roles"></div>
    <div class="full"><label for="f-steps">Steps to reproduce <span class="req">*</span></label><textarea id="f-steps" placeholder="One step per line&#10;Go to …&#10;Enter …&#10;Press Save"></textarea><p class="hint">One step per line. Include the test data you used.</p></div>
    <div><label for="f-exp">Expected <span class="req">*</span></label><textarea id="f-exp"></textarea></div>
@@ -199,7 +199,7 @@ td select{font:14px Inter,sans-serif;padding:5px 8px;border:1px solid var(--rule
    <div><label for="r-rel">Release</label><select id="r-rel"></select></div>
    <div><label for="r-mod">Module</label><select id="r-mod"></select></div>
    <div><label for="r-st">Status</label><select id="r-st"><option value="open">Open bugs only</option><option value="all">All bugs</option><option value="New">New, waiting for review</option><option value="Fixed">Fixed, waiting for retest</option><option value="closed">Closed only</option></select></div>
-   <div><label for="r-lay">Fix side</label><select id="r-lay"><option value="all">Front-end and back-end</option><option value="fe">Front-end only</option><option value="be">Back-end only</option><option value="both">Both</option><option value="unknown">Not sure yet</option></select></div>
+   <div><label for="r-lay">Fix side</label><select id="r-lay"><option value="all">Front-end and back-end</option><option value="fe">Front-end only</option><option value="be">Back-end only</option><option value="both">Both</option><option value="either">Either</option><option value="unknown">Not sure yet</option></select></div>
    <div><label for="r-sev">Severity</label><select id="r-sev"><option value="all">All severities</option><option value="ch">Critical and High</option><option value="c">Critical</option><option value="h">High</option><option value="m">Medium</option><option value="l">Low</option></select></div>
    <div class="full"><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="r-img" checked style="width:auto"> Include screenshots</label></div>
    <div class="formbar"><button class="btn" type="button" id="dlHtml">Download HTML</button><button class="btn" type="button" id="dlPdf">Download PDF</button><button class="btn ghost" type="button" id="repCancel">Close</button><span id="repMsg"></span></div>
@@ -266,7 +266,7 @@ const $=id=>document.getElementById(id);
 const safeUrl=u=>/^https:\/\//i.test(u||"")?u:"";
 let sb=null,me=null,meRow=null,role="none",admin=false,BUGS=[],CFG={releases:[],current:""},MEMBERS=[],editing=null,loaded=false,busy=false,IMGURL={},chan=null,loadTimer=null;
 const F={st:"open",sev:"all",mod:"all",src:"all",lay:"all",q:""};
-const LAY={fe:"Front-end",be:"Back-end",both:"Both",unknown:"Not sure"};
+const LAY={fe:"Front-end",be:"Back-end",both:"Both",either:"Either",unknown:"Not sure"};
 const layOf=b=>LAY[b.layer]?b.layer:"unknown";
 let LAYER_COL=false; /* true once migration-2026-12-07-fix-side.sql has run */
 const say=(t,cls)=>{$("state").textContent=t;$("state").className="note "+(cls||"")};
@@ -291,7 +291,7 @@ function render(){
  chips($("fMod"),[["all","All modules"]].concat(used.map(m=>[m[0],m[1]])),"mod");
  chips($("fSrc"),[["all","UI and API"],["ui","Seen in UI"],["api","API only"]],"src");
  const lc=k=>open.filter(b=>layOf(b)===k).length;
- if(!LAYER_COL){$("fLay").innerHTML="";F.lay="all"}else chips($("fLay"),[["all","Any fix side"],["fe","Front-end "+lc("fe")],["be","Back-end "+lc("be")],["both","Both "+lc("both")],["unknown","Not sure "+lc("unknown")]],"lay");
+ if(!LAYER_COL){$("fLay").innerHTML="";F.lay="all"}else chips($("fLay"),[["all","Any fix side"],["fe","Front-end "+lc("fe")],["be","Back-end "+lc("be")],["both","Both "+lc("both")],["either","Either "+lc("either")],["unknown","Not sure "+lc("unknown")]],"lay");
  const hid=decodeURIComponent(location.hash.slice(1));
  if(hid&&!render.jumped&&BUGS.some(b=>b.id===hid)){F.st="all";F.sev="all";F.mod="all";F.src="all";F.lay="all";F.q="";$("q").value=""}
  const q=F.q.trim().toLowerCase();
