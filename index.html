@@ -189,7 +189,7 @@ td select{font:14px Inter,sans-serif;padding:5px 8px;border:1px solid var(--rule
    <div class="full"><label for="f-steps">Steps to reproduce <span class="req">*</span></label><textarea id="f-steps" placeholder="One step per line&#10;Go to …&#10;Enter …&#10;Press Save"></textarea><p class="hint">One step per line. Include the test data you used.</p></div>
    <div><label for="f-exp">Expected <span class="req">*</span></label><textarea id="f-exp"></textarea></div>
    <div><label for="f-act">Actual <span class="req">*</span></label><textarea id="f-act" placeholder="Include the exact error message or status code"></textarea></div>
-   <div class="full"><label for="f-exp-src">Source for Expected <span class="req">*</span></label><textarea id="f-exp-src" maxlength="1500" placeholder="The rule the Expected comes from, with its exact place. E.g. PINT-AE 2025-Q2 rule IBR-131-AE (link) · MoF E-Invoicing Guidelines V2.1, p.37, 12.2 item 2 · RFC 9110 15.5.5 · OWASP ASVS 4.0.3 V5.1.4. No written rule: Business rule stated by (who), (date)."></textarea><p class="hint">Every Expected needs its basis: a standard, an official document, or the product owner&#39;s decision.</p></div>
+   <div class="full"><label for="f-exp-src">Source for Expected (optional)</label><textarea id="f-exp-src" maxlength="1500" placeholder="The rule the Expected comes from, with its exact place. E.g. PINT-AE 2025-Q2 rule IBR-131-AE (link) · MoF E-Invoicing Guidelines V2.1, p.37, 12.2 item 2 · RFC 9110 15.5.5 · OWASP ASVS 4.0.3 V5.1.4. No written rule: Business rule stated by (who), (date)."></textarea><p class="hint">Where the Expected comes from: a standard, an official document, or the product owner&#39;s decision.</p></div>
    <div><label for="f-rel">Found in release <span class="req">*</span></label><select id="f-rel"></select></div>
    <div><label for="f-cu">ClickUp task link</label><input id="f-cu" maxlength="300" placeholder="https://app.clickup.com/t/…"></div>
    <div><label for="f-img">Screenshot</label><input id="f-img" type="file" accept="image/*"><p class="hint" id="imgHint">PNG or JPG, up to 5 MB.</p></div>
@@ -444,7 +444,7 @@ $("bugForm").addEventListener("submit",async e=>{
  e.preventDefault();if(busy)return;
  const g=id=>$(id).value.trim();
  const d={title:g("f-title"),mod:g("f-mod"),area:g("f-area"),sev:g("f-sev"),src:g("f-src"),layer:g("f-layer"),where_at:g("f-where"),steps:g("f-steps").split("\n").map(s=>s.trim()).filter(Boolean),exp:g("f-exp"),exp_src:g("f-exp-src"),act:g("f-act"),found:g("f-rel"),cu:g("f-cu"),notes:g("f-notes"),script:$("f-script").value.trim(),fe_act:g("f-fe-act"),fe_exp:g("f-fe-exp"),be_act:g("f-be-act"),be_exp:g("f-be-exp")};
- const miss=[["title","Title"],["mod","Module"],["sev","Severity"],["exp","Expected"],["exp_src","Source for Expected"],["act","Actual"]].filter(([k])=>!d[k]).map(x=>x[1]);
+ const miss=[["title","Title"],["mod","Module"],["sev","Severity"],["exp","Expected"],["act","Actual"]].filter(([k])=>!d[k]).map(x=>x[1]);
  if(!d.steps.length)miss.push("Steps");if(d.layer==="both")[["fe_act","Front-end Actual"],["fe_exp","Front-end Expected"],["be_act","Back-end Actual"],["be_exp","Back-end Expected"]].forEach(([k,n])=>{if(!d[k])miss.push(n)});if(!d.found)miss.push("Release");
  const msg=$("formMsg");
  if(miss.length){msg.className="err";msg.textContent="Please fill in: "+miss.join(", ")+".";return}
