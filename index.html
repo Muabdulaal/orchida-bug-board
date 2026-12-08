@@ -49,6 +49,7 @@ p{margin:0}
 .rel .line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
 .btn{font:600 14px Inter,sans-serif;padding:9px 16px;min-height:40px;border-radius:6px;border:1px solid var(--teal);background:var(--teal);color:#fff;cursor:pointer}
 .btn.ghost{background:var(--bg);color:var(--teal)}
+.btn.danger{background:var(--bg);color:#b42318;border-color:#b42318}:root[data-theme=dark] .btn.danger{color:#ff8a80;border-color:#ff8a80}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.danger{color:#ff8a80;border-color:#ff8a80}}
 .btn.sm{padding:5px 10px;min-height:32px;font-size:13px}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
@@ -326,13 +327,14 @@ function card(b){
  const img=b.img?`<div class="shot">${u?`<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" data-p="${esc(b.img)}" alt="Screenshot for ${esc(b.id)}" loading="lazy"></a>`:`<span class="note">${IMGURL[b.img]&&IMGURL[b.img].failed?"Screenshot could not be loaded. Refresh the page to try again.":"Loading screenshot…"}</span>`}</div>`:"";
  const stSel=admin?`<label>Status <select data-act="status" data-id="${esc(b.id)}">${STS.map(s=>`<option${s===b.status?" selected":""}>${esc(s)}</option>`).join("")}</select></label>`:"";
  const edit=canEditBug(b)?`<button class="btn ghost sm" type="button" data-act="edit" data-id="${esc(b.id)}">Edit</button>`:"";
+ const del=admin?`<button class="btn danger sm" type="button" data-act="del" data-id="${esc(b.id)}">Delete</button>`:"";
  return `<article class="bug" id="${esc(b.id)}"><div><span class="tag">${esc(b.id)}</span><br><span class="sev ${esc(b.sev)}">${esc(SEV[b.sev]||b.sev)}</span><span class="mod">${esc(MODN[b.mod]||b.mod)}${b.area?" · "+esc(b.area):""}</span><span class="st ${esc(String(b.status).split(/[ ']/)[0])}">${esc(b.status)}</span><span class="src ${b.src==="api"?"api":""}">${b.src==="api"?"API":"UI"}</span>${LAYER_COL?`<span class="lay ${layOf(b)}" title="Fix side">${LAY[layOf(b)]}</span>`:""}</div>
  <div><h3>${esc(b.title)}</h3>${b.where?`<p class="ep">${esc(b.where)}</p>`:""}<ol class="steps">${steps}</ol>
  <div class="ea"><div><strong>Expected</strong>${esc(b.exp)}</div><div class="act"><strong>Actual</strong>${esc(b.act)}</div></div>${partsHtml(b)}${img}
  ${b.notes?`<p class="meta"><span style="white-space:pre-line"><b>Notes:</b> ${esc(b.notes)}</span></p>`:""}${detailsHtml(b)}
  <div class="meta"><span class="rels"><b>Seen in:</b> ${rels.map(r=>`<span>${esc(r)}</span>`).join("→")}</span>${b.fixedIn?`<span><b>Fixed in:</b> ${esc(b.fixedIn)}</span>`:""}<span>Reported ${b.byLabel?"by "+esc(b.byLabel)+", ":""}${esc(fmtD(b.at))}</span></div>
  <div class="cu">${cu}<button class="btn sm" type="button" data-act="clink" data-id="${esc(b.id)}">Copy link</button><button class="btn ghost sm" type="button" data-act="ctitle" data-id="${esc(b.id)}">Copy ClickUp title</button><button class="btn ghost sm" type="button" data-act="cbody" data-id="${esc(b.id)}">Copy details</button></div>
- <div class="acts">${edit}${stSel}</div></div></article>`;
+ <div class="acts">${edit}${stSel}${del}</div></div></article>`;
 }
 
 /* screenshots live in a private bucket: each one is shown through a signed link that expires,
@@ -391,7 +393,18 @@ $("list").addEventListener("click",e=>{
  if(t.dataset.act==="cbody")copy(t,textFor(b,true));
  if(t.dataset.act==="clink")copy(t,bugLink(b.id));
  if(t.dataset.act==="cscript")copy(t,b.script||"");
+ if(t.dataset.act==="del")delBug(b);
 });
+// admin only (the bugs_delete policy refuses everyone else); the id is never reused because counters keep counting
+async function delBug(b){
+ if(!admin||busy||!confirm(`Delete ${b.id} "${b.title}"?
+
+This cannot be undone. The id ${b.id} will not be given to another bug.`))return;
+ busy=true;say("Deleting…");
+ const {data,error}=await sb.from("bugs").delete().eq("id",b.id).select("id");busy=false;
+ if(error||!data||!data.length){say(error?errText(error):"Not deleted: only an admin can delete bugs.","err");return}
+ say(b.id+" deleted.","okm");await loadAll();
+}
 $("list").addEventListener("change",e=>{const s=e.target.closest("select[data-act=status]");if(s)rpc("set_status",{p_id:s.dataset.id,p_status:s.value},s.dataset.id+" is now "+s.value+".")});
 $("q").addEventListener("input",e=>{F.q=e.target.value;render()});
 window.addEventListener("hashchange",()=>{render.jumped=false;render()});
