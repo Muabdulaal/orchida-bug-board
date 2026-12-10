@@ -68,6 +68,7 @@ p{margin:0}
 .st.New,.st.Reopened{color:var(--hi)}.st.Confirmed,.st.In{color:var(--md)}.st.Fixed{color:var(--teal)}.st.Closed{color:var(--ok)}.st.Won,.st.Duplicate{color:var(--soft)}
 .src{display:inline-block;margin-top:6px;padding:1px 7px;border-radius:3px;font-size:11px;font-weight:700;border:1px solid var(--teal);color:var(--teal)}
 .src.api{background:var(--teal);color:#fff}
+.pri{display:inline-block;margin-top:6px;margin-left:4px;padding:1px 7px;border-radius:3px;font-size:11px;font-weight:700;background:var(--soft);color:#fff}.pri.p1{background:#b42318}.pri.p2{background:#b45309}.pri.p3{background:#0369a1}
 .lay{display:inline-block;margin-top:6px;margin-left:4px;padding:1px 7px;border-radius:3px;font-size:11px;font-weight:700;border:1px solid var(--soft);color:var(--soft)}
 .lay.fe{border-color:#7c3aed;color:#7c3aed}.lay.be{border-color:#0369a1;color:#0369a1}.lay.both{border-color:var(--md);color:var(--md)}.lay.either{border-color:#b45309;color:#b45309}
 :root[data-theme=dark] .lay.fe{border-color:#b69cff;color:#b69cff}:root[data-theme=dark] .lay.be{border-color:#7cc4f0;color:#7cc4f0}:root[data-theme=dark] .lay.either{border-color:#f5b971;color:#f5b971}
@@ -180,6 +181,7 @@ td select{font:14px Inter,sans-serif;padding:5px 8px;border:1px solid var(--rule
    <div><label for="f-sev">Severity <span class="req">*</span></label><select id="f-sev"><option value="">Choose…</option><option value="c">Critical: blocks work or loses data</option><option value="h">High: main flow broken, no workaround</option><option value="m">Medium: wrong result, workaround exists</option><option value="l">Low: cosmetic, wording, minor</option></select></div>
    <div><label for="f-src">Where it shows <span class="req">*</span></label><select id="f-src"><option value="ui">UI: can be reproduced on the dashboard</option><option value="api">API only: needs an API call to see it</option></select></div>
    <div><label for="f-layer">Fix side</label><select id="f-layer"><option value="unknown">Not sure yet</option><option value="fe">Front-end: the fix is in the web app only</option><option value="be">Back-end: the fix is in the API / database only</option><option value="both">Both: front-end and back-end must each change</option><option value="either">Either: front-end or back-end, one fix is enough</option></select><p class="hint">Who has to fix it. Leave "Not sure yet" if you don't know; the admin sets it in review.</p></div>
+   <div><label for="f-prio">Priority</label><select id="f-prio"><option value="">Not set</option><option value="p1">Urgent: fix before the release is signed off</option><option value="p2">Soon: fix in this release cycle</option><option value="p3">Later: fix when convenient</option><option value="decide">Needs a decision first</option></select></div>
    <div class="full pt"><p class="hint" style="margin:0">Both: write what is wrong on each side and what that side must do. The problem only, never how to fix it. Anything not checked yet: write "to confirm".</p></div>
    <div class="pt"><label for="f-fe-act">Front-end part: Actual <span class="req">*</span></label><textarea id="f-fe-act" maxlength="1500" placeholder="What is wrong on the screen"></textarea></div>
    <div class="pt"><label for="f-be-act">Back-end part: Actual <span class="req">*</span></label><textarea id="f-be-act" maxlength="1500" placeholder="What the API or database does wrong, with the call and status"></textarea></div>
@@ -236,6 +238,7 @@ td select{font:14px Inter,sans-serif;padding:5px 8px;border:1px solid var(--rule
   <div class="tools" id="fMod"></div>
   <div class="tools" id="fSrc"></div>
   <div class="tools" id="fLay"></div>
+  <div class="tools" id="fPri"></div>
   <p class="count" id="count"></p>
   <div id="list"></div>
  </div>
@@ -275,7 +278,9 @@ const srcHtml=b=>b.expSrc?`<p class="esrc"><b>Source for Expected</b>${esc(b.exp
 const $=id=>document.getElementById(id);
 const safeUrl=u=>/^https:\/\//i.test(u||"")?u:"";
 let sb=null,me=null,meRow=null,role="none",admin=false,BUGS=[],CFG={releases:[],current:""},MEMBERS=[],editing=null,loaded=false,busy=false,IMGURL={},chan=null,loadTimer=null;
-const F={st:"open",sev:"all",mod:"all",src:"all",lay:"all",q:""};
+const F={st:"open",sev:"all",mod:"all",src:"all",lay:"all",pri:"all",q:""};
+const PRI={p1:"Urgent",p2:"Soon",p3:"Later",decide:"Needs decision"},PRL={p1:"Urgent: before sign-off",p2:"Soon: this release",p3:"Later: when convenient",decide:"Needs a decision"},PO={p1:0,p2:1,p3:2,decide:3};
+let PRIO_COL=false; /* true once migration-2026-12-10-priority.sql has run */
 const LAY={fe:"Front-end",be:"Back-end",both:"Both",either:"Either",unknown:"Not sure"};
 const layOf=b=>LAY[b.layer]?b.layer:"unknown";
 const onSide=(b,k)=>k==="all"||layOf(b)===k||(layOf(b)==="both"&&(k==="fe"||k==="be")); /* a Both bug is front-end work and back-end work */
@@ -287,9 +292,9 @@ const say=(t,cls)=>{$("state").textContent=t;$("state").className="note "+(cls||
 const fmtD=s=>{try{return new Date(s).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}catch(e){return ""}};
 const canWrite=()=>admin||role==="contributor";
 const canEditBug=b=>admin||(role==="contributor"&&me&&b.by===me.id&&["New","Reopened"].includes(b.status));
-const sorted=()=>BUGS.slice().sort((a,b)=>(isOpen(b)-isOpen(a))||(SR[a.sev]-SR[b.sev])||a.id.localeCompare(b.id));
+const sorted=()=>BUGS.slice().sort((a,b)=>(isOpen(b)-isOpen(a))||((PO[a.prio]??9)-(PO[b.prio]??9))||(SR[a.sev]-SR[b.sev])||a.id.localeCompare(b.id));
 const errText=e=>(e&&(e.message||e.error_description||e.msg))||String(e);
-const fromRow=r=>({id:r.id,num:r.num,mod:r.mod,area:r.area,sev:r.sev,src:r.src,title:r.title,where:r.where_at,steps:r.steps||[],exp:r.exp,act:r.act,status:r.status,found:r.found,rels:r.rels||[],fixedIn:r.fixed_in,cu:r.cu,img:r.img,link:r.link,alias:r.alias,notes:r.notes,by:r.by_user,byLabel:r.by_label,at:r.created_at,log:r.log||[],script:r.script||"",evidence:r.evidence||[],evAt:r.ev_at||"",layer:r.layer||"unknown",feAct:r.fe_act||"",feExp:r.fe_exp||"",beAct:r.be_act||"",beExp:r.be_exp||"",expSrc:r.exp_src||""});
+const fromRow=r=>({prio:r.prio||"",id:r.id,num:r.num,mod:r.mod,area:r.area,sev:r.sev,src:r.src,title:r.title,where:r.where_at,steps:r.steps||[],exp:r.exp,act:r.act,status:r.status,found:r.found,rels:r.rels||[],fixedIn:r.fixed_in,cu:r.cu,img:r.img,link:r.link,alias:r.alias,notes:r.notes,by:r.by_user,byLabel:r.by_label,at:r.created_at,log:r.log||[],script:r.script||"",evidence:r.evidence||[],evAt:r.ev_at||"",layer:r.layer||"unknown",feAct:r.fe_act||"",feExp:r.fe_exp||"",beAct:r.be_act||"",beExp:r.be_exp||"",expSrc:r.exp_src||""});
 
 function chips(el,vals,key){el.innerHTML=vals.map(v=>`<button class="chip" type="button" data-v="${esc(v[0])}" aria-pressed="${F[key]===v[0]}">${esc(v[1])}</button>`).join("");el.onclick=e=>{const b=e.target.closest("button");if(!b)return;F[key]=b.dataset.v;render()}}
 
@@ -306,10 +311,12 @@ function render(){
  chips($("fSrc"),[["all","UI and API"],["ui","Seen in UI"],["api","API only"]],"src");
  const lc=k=>open.filter(b=>onSide(b,k)).length;
  if(!LAYER_COL){$("fLay").innerHTML="";F.lay="all"}else chips($("fLay"),[["all","Any fix side"],["fe","Front-end + Both "+lc("fe")],["be","Back-end + Both "+lc("be")],["both","Both "+lc("both")],["either","Either "+lc("either")],["unknown","Not sure "+lc("unknown")]],"lay");
+ const pc=k=>open.filter(b=>k==="none"?!b.prio:b.prio===k).length;
+ if(!PRIO_COL){$("fPri").innerHTML="";F.pri="all"}else chips($("fPri"),[["all","Any priority"]].concat(Object.keys(PRL).map(k=>[k,PRL[k]+" "+pc(k)]),[["none","Not set "+pc("none")]]),"pri");
  const hid=decodeURIComponent(location.hash.slice(1));
- if(hid&&!render.jumped&&BUGS.some(b=>b.id===hid)){F.st="all";F.sev="all";F.mod="all";F.src="all";F.lay="all";F.q="";$("q").value=""}
+ if(hid&&!render.jumped&&BUGS.some(b=>b.id===hid)){F.st="all";F.sev="all";F.mod="all";F.src="all";F.lay="all";F.pri="all";F.q="";$("q").value=""}
  const q=F.q.trim().toLowerCase();
- const L=sorted().filter(b=>(F.st==="all"||(F.st==="open"?isOpen(b):F.st==="closed"?!isOpen(b):b.status===F.st))&&(F.sev==="all"||b.sev===F.sev)&&(F.mod==="all"||b.mod===F.mod)&&(F.src==="all"||b.src===F.src)&&onSide(b,F.lay)&&(!q||[b.id,b.title,b.where,b.area,b.alias].join(" ").toLowerCase().includes(q)));
+ const L=sorted().filter(b=>(F.st==="all"||(F.st==="open"?isOpen(b):F.st==="closed"?!isOpen(b):b.status===F.st))&&(F.sev==="all"||b.sev===F.sev)&&(F.mod==="all"||b.mod===F.mod)&&(F.src==="all"||b.src===F.src)&&onSide(b,F.lay)&&(F.pri==="all"||(F.pri==="none"?!b.prio:b.prio===F.pri))&&(!q||[b.id,b.title,b.where,b.area,b.alias].join(" ").toLowerCase().includes(q)));
  $("count").textContent=loaded?`Showing ${L.length} of ${BUGS.length}`:"";
  $("list").innerHTML=L.length?L.map(card).join(""):`<p class="empty">${loaded?"No bugs match these filters.":""}</p>`;
  loadImgUrls(L.map(b=>b.img).filter(Boolean));
@@ -331,7 +338,7 @@ function card(b){
  const stSel=admin?`<label>Status <select data-act="status" data-id="${esc(b.id)}">${STS.map(s=>`<option${s===b.status?" selected":""}>${esc(s)}</option>`).join("")}</select></label>`:"";
  const edit=canEditBug(b)?`<button class="btn ghost sm" type="button" data-act="edit" data-id="${esc(b.id)}">Edit</button>`:"";
  const del=admin?`<button class="btn danger sm" type="button" data-act="del" data-id="${esc(b.id)}">Delete</button>`:"";
- return `<article class="bug" id="${esc(b.id)}"><div><span class="tag">${esc(b.id)}</span><br><span class="sev ${esc(b.sev)}">${esc(SEV[b.sev]||b.sev)}</span><span class="mod">${esc(MODN[b.mod]||b.mod)}${b.area?" · "+esc(b.area):""}</span><span class="st ${esc(String(b.status).split(/[ ']/)[0])}">${esc(b.status)}</span><span class="src ${b.src==="api"?"api":""}">${b.src==="api"?"API":"UI"}</span>${LAYER_COL?`<span class="lay ${layOf(b)}" title="Fix side">${LAY[layOf(b)]}</span>`:""}</div>
+ return `<article class="bug" id="${esc(b.id)}"><div><span class="tag">${esc(b.id)}</span><br>${PRI[b.prio]?`<span class="pri ${esc(b.prio)}" title="${esc(PRL[b.prio])}">${PRI[b.prio]}</span>`:""}<span class="sev ${esc(b.sev)}">${esc(SEV[b.sev]||b.sev)}</span><span class="mod">${esc(MODN[b.mod]||b.mod)}${b.area?" · "+esc(b.area):""}</span><span class="st ${esc(String(b.status).split(/[ ']/)[0])}">${esc(b.status)}</span><span class="src ${b.src==="api"?"api":""}">${b.src==="api"?"API":"UI"}</span>${LAYER_COL?`<span class="lay ${layOf(b)}" title="Fix side">${LAY[layOf(b)]}</span>`:""}</div>
  <div><h3>${esc(b.title)}</h3>${b.where?`<p class="ep">${esc(b.where)}</p>`:""}<ol class="steps">${steps}</ol>
  <div class="ea"><div><strong>Expected</strong>${esc(b.exp)}</div><div class="act"><strong>Actual</strong>${esc(b.act)}</div></div>${srcHtml(b)}${partsHtml(b)}${img}
  ${b.notes?`<p class="meta"><span style="white-space:pre-line"><b>Notes:</b> ${esc(b.notes)}</span></p>`:""}${detailsHtml(b)}
@@ -383,7 +390,7 @@ $("relBox").addEventListener("click",e=>{
 
 function textFor(b,full){
  const t=`[${b.id}] ${b.title}`;if(!full)return t;
- return `${t}\nSeverity: ${SEV[b.sev]} · Module: ${MODN[b.mod]||b.mod}${b.area?" / "+b.area:""} · ${b.src==="api"?"API only":"UI"} · Fix: ${LAY[layOf(b)]}\n${b.where?"Where: "+b.where+"\n":""}\nSteps:\n${(b.steps||[]).map((s,i)=>(i+1)+". "+s).join("\n")}\n\nExpected: ${b.exp}${b.expSrc?"\nSource for Expected: "+b.expSrc:""}\nActual: ${b.act}${partsText(b)}\n\nSeen in: ${(b.rels||[b.found]).join(" → ")}\nOn the board: ${bugLink(b.id)}`;
+ return `${t}\n${PRI[b.prio]?"Priority: "+PRL[b.prio]+" · ":""}Severity: ${SEV[b.sev]} · Module: ${MODN[b.mod]||b.mod}${b.area?" / "+b.area:""} · ${b.src==="api"?"API only":"UI"} · Fix: ${LAY[layOf(b)]}\n${b.where?"Where: "+b.where+"\n":""}\nSteps:\n${(b.steps||[]).map((s,i)=>(i+1)+". "+s).join("\n")}\n\nExpected: ${b.exp}${b.expSrc?"\nSource for Expected: "+b.expSrc:""}\nActual: ${b.act}${partsText(b)}\n\nSeen in: ${(b.rels||[b.found]).join(" → ")}\nOn the board: ${bugLink(b.id)}`;
 }
 async function copy(btn,text){
  try{await navigator.clipboard.writeText(text);const o=btn.textContent;btn.textContent="Copied";setTimeout(()=>btn.textContent=o,1500)}
@@ -420,7 +427,7 @@ function openForm(b){
  editing=b||null;fillSelects();$("formMsg").textContent="";
  $("formTitle").textContent=b?"Edit "+b.id:"Report a bug";
  const v=(id,x)=>$(id).value=x??"";
- v("f-title",b?.title);v("f-mod",b?.mod);v("f-area",b?.area);v("f-sev",b?.sev);v("f-src",b?.src||"ui");v("f-layer",b?layOf(b):"unknown");v("f-where",b?.where);
+ v("f-title",b?.title);v("f-mod",b?.mod);v("f-area",b?.area);v("f-sev",b?.sev);v("f-src",b?.src||"ui");v("f-layer",b?layOf(b):"unknown");v("f-prio",b?.prio||"");v("f-where",b?.where);
  v("f-steps",(b?.steps||[]).join("\n"));v("f-exp",b?.exp);v("f-act",b?.act);v("f-exp-src",b?.expSrc);v("f-cu",b?.cu);v("f-notes",b?.notes);v("f-fe-act",b?.feAct);v("f-fe-exp",b?.feExp);v("f-be-act",b?.beAct);v("f-be-exp",b?.beExp);showParts();v("f-script",b?.script);$("f-img").value="";
  if(b)v("f-rel",b.found);
  $("f-mod").disabled=!!b;
@@ -443,7 +450,7 @@ async function uploadShot(file){
 $("bugForm").addEventListener("submit",async e=>{
  e.preventDefault();if(busy)return;
  const g=id=>$(id).value.trim();
- const d={title:g("f-title"),mod:g("f-mod"),area:g("f-area"),sev:g("f-sev"),src:g("f-src"),layer:g("f-layer"),where_at:g("f-where"),steps:g("f-steps").split("\n").map(s=>s.trim()).filter(Boolean),exp:g("f-exp"),exp_src:g("f-exp-src"),act:g("f-act"),found:g("f-rel"),cu:g("f-cu"),notes:g("f-notes"),script:$("f-script").value.trim(),fe_act:g("f-fe-act"),fe_exp:g("f-fe-exp"),be_act:g("f-be-act"),be_exp:g("f-be-exp")};
+ const d={title:g("f-title"),mod:g("f-mod"),area:g("f-area"),sev:g("f-sev"),src:g("f-src"),layer:g("f-layer"),prio:g("f-prio"),where_at:g("f-where"),steps:g("f-steps").split("\n").map(s=>s.trim()).filter(Boolean),exp:g("f-exp"),exp_src:g("f-exp-src"),act:g("f-act"),found:g("f-rel"),cu:g("f-cu"),notes:g("f-notes"),script:$("f-script").value.trim(),fe_act:g("f-fe-act"),fe_exp:g("f-fe-exp"),be_act:g("f-be-act"),be_exp:g("f-be-exp")};
  const miss=[["title","Title"],["mod","Module"],["sev","Severity"],["exp","Expected"],["act","Actual"]].filter(([k])=>!d[k]).map(x=>x[1]);
  if(!d.steps.length)miss.push("Steps");if(d.layer==="both")[["fe_act","Front-end Actual"],["fe_exp","Front-end Expected"],["be_act","Back-end Actual"],["be_exp","Back-end Expected"]].forEach(([k,n])=>{if(!d[k])miss.push(n)});if(!d.found)miss.push("Release");
  const msg=$("formMsg");
@@ -454,7 +461,7 @@ $("bugForm").addEventListener("submit",async e=>{
   const file=$("f-img").files[0];
   if(file)d.img=await uploadShot(file);
   if(editing){
-   const patch={title:d.title,area:d.area,sev:d.sev,src:d.src,...(LAYER_COL?{layer:d.layer}:{}),where_at:d.where_at,steps:d.steps,exp:d.exp,exp_src:d.exp_src,act:d.act,found:d.found,cu:d.cu,notes:d.notes,script:d.script,fe_act:d.fe_act,fe_exp:d.fe_exp,be_act:d.be_act,be_exp:d.be_exp,log:(editing.log||[]).concat([{at:new Date().toISOString(),by:meRow?.display_name||me.email,what:"Edited"}]).slice(-30)};
+   const patch={title:d.title,area:d.area,sev:d.sev,src:d.src,...(LAYER_COL?{layer:d.layer}:{}),...(PRIO_COL?{prio:d.prio}:{}),where_at:d.where_at,steps:d.steps,exp:d.exp,exp_src:d.exp_src,act:d.act,found:d.found,cu:d.cu,notes:d.notes,script:d.script,fe_act:d.fe_act,fe_exp:d.fe_exp,be_act:d.be_act,be_exp:d.be_exp,log:(editing.log||[]).concat([{at:new Date().toISOString(),by:meRow?.display_name||me.email,what:"Edited"}]).slice(-30)};
    if(d.img)patch.img=d.img;
    const {error}=await sb.from("bugs").update(patch).eq("id",editing.id);if(error)throw error;
    msg.className="okm";msg.textContent=editing.id+" saved.";
@@ -490,9 +497,9 @@ $("shotFiles").addEventListener("change",async e=>{
 async function loadAll(){
  const [b,r]=await Promise.all([sb.from("bugs").select("*"),sb.from("releases").select("*").order("started_at")]);
  if(b.error||r.error){say("Bugs unavailable: "+errText(b.error||r.error),"err");return}
- if(b.data.length)LAYER_COL="layer" in b.data[0];
+ if(b.data.length){LAYER_COL="layer" in b.data[0];PRIO_COL="prio" in b.data[0]}
  BUGS=b.data.map(fromRow);
- ["f-layer","r-lay"].forEach(id=>{const el=$(id);if(el)el.closest("div").hidden=!LAYER_COL});CFG={releases:r.data.map(x=>x.name),current:(r.data.find(x=>x.is_current)||{}).name||""};
+ ["f-layer","r-lay"].forEach(id=>{const el=$(id);if(el)el.closest("div").hidden=!LAYER_COL});$("f-prio").closest("div").hidden=!PRIO_COL;CFG={releases:r.data.map(x=>x.name),current:(r.data.find(x=>x.is_current)||{}).name||""};
  if(admin){const m=await sb.from("members").select("*").order("created_at");if(!m.error)MEMBERS=m.data}
  loaded=true;render();renderAdmin();
 }
@@ -533,7 +540,7 @@ async function buildHtml(o,L){
  const imgs={};if(o.img)for(const b of L)if(b.img)imgs[b.id]=await imgData(b.img);
  const stc={};L.forEach(b=>stc[b.status]=(stc[b.status]||0)+1);
  const top=L.filter(b=>isOpen(b)&&(b.sev==="c"||b.sev==="h"));
- const cardH=b=>`<article class="bug"><div class="l"><b>${esc(b.id)}</b><span class="sev ${b.sev}">${SEV[b.sev]}</span><span>${esc(b.status)}</span><span>${b.src==="api"?"API only":"UI"}</span><span>Fix: ${LAY[layOf(b)]}</span></div><div><h3>${esc(b.title)}</h3><p class="mut">${esc(MODN[b.mod]||b.mod)}${b.area?" · "+esc(b.area):""}${b.where?" · "+esc(b.where):""}</p><ol>${(b.steps||[]).map(s=>`<li>${esc(s)}</li>`).join("")}</ol><div class="ea"><div><strong>Expected</strong>${esc(b.exp)}</div><div class="act"><strong>Actual</strong>${esc(b.act)}</div></div>${srcHtml(b)}${partsHtml(b)}${imgs[b.id]?`<img src="${imgs[b.id]}" alt="Screenshot for ${esc(b.id)}">`:""}${b.notes?`<p class="mut" style="white-space:pre-line"><b>Notes:</b> ${esc(b.notes)}</p>`:""}${(b.evidence||[]).length?`<table><thead><tr><th>Step</th><th>Status</th><th>What came back</th><th>Expected</th><th></th></tr></thead><tbody>${b.evidence.map(r=>`<tr><td>${esc(r.step)}</td><td>${esc(r.status)}</td><td>${esc(r.value)}</td><td>${esc(r.expected)}</td><td>${esc(String(r.result).replace(/[✅❌] ?/,""))}</td></tr>`).join("")}</tbody></table>`:""}${b.script?`<details><summary class="mut">Reproduce it (script)</summary><pre style="font-size:11px;white-space:pre-wrap;background:#f4f7f8;padding:8px">${esc(b.script)}</pre></details>`:""}<p class="mut">Seen in ${esc((b.rels||[b.found]).join(" → "))}${b.fixedIn?" · fixed in "+esc(b.fixedIn):""} · reported ${who(b.by)?"by "+esc(who(b.by))+", ":""}${esc(fmtD(b.at))}${safeUrl(b.cu)?` · <a href="${esc(b.cu)}">ClickUp task</a>`:""} · <a href="${esc(bugLink(b.id))}">open on the board</a></p></div></article>`;
+ const cardH=b=>`<article class="bug"><div class="l"><b>${esc(b.id)}</b>${PRI[b.prio]?`<span>${PRL[b.prio]}</span>`:""}<span class="sev ${b.sev}">${SEV[b.sev]}</span><span>${esc(b.status)}</span><span>${b.src==="api"?"API only":"UI"}</span><span>Fix: ${LAY[layOf(b)]}</span></div><div><h3>${esc(b.title)}</h3><p class="mut">${esc(MODN[b.mod]||b.mod)}${b.area?" · "+esc(b.area):""}${b.where?" · "+esc(b.where):""}</p><ol>${(b.steps||[]).map(s=>`<li>${esc(s)}</li>`).join("")}</ol><div class="ea"><div><strong>Expected</strong>${esc(b.exp)}</div><div class="act"><strong>Actual</strong>${esc(b.act)}</div></div>${srcHtml(b)}${partsHtml(b)}${imgs[b.id]?`<img src="${imgs[b.id]}" alt="Screenshot for ${esc(b.id)}">`:""}${b.notes?`<p class="mut" style="white-space:pre-line"><b>Notes:</b> ${esc(b.notes)}</p>`:""}${(b.evidence||[]).length?`<table><thead><tr><th>Step</th><th>Status</th><th>What came back</th><th>Expected</th><th></th></tr></thead><tbody>${b.evidence.map(r=>`<tr><td>${esc(r.step)}</td><td>${esc(r.status)}</td><td>${esc(r.value)}</td><td>${esc(r.expected)}</td><td>${esc(String(r.result).replace(/[✅❌] ?/,""))}</td></tr>`).join("")}</tbody></table>`:""}${b.script?`<details><summary class="mut">Reproduce it (script)</summary><pre style="font-size:11px;white-space:pre-wrap;background:#f4f7f8;padding:8px">${esc(b.script)}</pre></details>`:""}<p class="mut">Seen in ${esc((b.rels||[b.found]).join(" → "))}${b.fixedIn?" · fixed in "+esc(b.fixedIn):""} · reported ${who(b.by)?"by "+esc(who(b.by))+", ":""}${esc(fmtD(b.at))}${safeUrl(b.cu)?` · <a href="${esc(b.cu)}">ClickUp task</a>`:""} · <a href="${esc(bugLink(b.id))}">open on the board</a></p></div></article>`;
  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orchida UAT bugs ${esc(fileBase(o))}</title>
 <style>:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#fff;color:#14161a;font:15px/1.5 Inter,Segoe UI,system-ui,sans-serif}.w{max-width:1040px;margin:0 auto;padding:32px 20px}h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.01em;margin:0}h1{font-size:34px;line-height:1.1}h2{font-size:24px;margin:34px 0 4px;border-bottom:2px solid #14161a;padding-bottom:6px}h3{font-size:16px;margin:0 0 2px}.mut{color:#4a5258;font-size:13px;margin:6px 0 0}.parts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;break-inside:avoid}.parts>div{border:1px solid #dfe3e6;border-top:3px solid #4a5258;padding:8px 10px}.parts>.pfe{border-top-color:#7c3aed}.parts>.pbe{border-top-color:#0369a1}.parts h4{margin:0 0 4px;font-size:13px}.parts p{margin:4px 0 0;font-size:13px;white-space:pre-wrap}.parts p b{display:block;font-size:11px;color:#4a5258}.parts p.pa b{color:#b4232a}.parts p:not(.pa) b{color:#1d7a46}.tip{background:#f4f7f8;border-left:3px solid #0b5d63;padding:8px 12px;font-size:13px;margin-top:12px}.figs{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:20px}.figs div{border-top:2px solid #14161a;padding-top:6px}.figs b{display:block;font:400 28px Georgia,serif}.figs span{font-size:13px;color:#4a5258}table{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}th{text-align:left;border-bottom:2px solid #14161a;padding:6px 8px}td{border-bottom:1px solid #dfe3e6;padding:6px 8px}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}.bug{display:grid;grid-template-columns:110px 1fr;gap:16px;border-top:1px solid #dfe3e6;padding:14px 0;break-inside:avoid}.l{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#4a5258}.l b{font-size:14px;color:#14161a}.sev{color:#fff;font-weight:600;padding:1px 7px;border-radius:3px;width:max-content}.sev.c{background:#6d0f14}.sev.h{background:#b4232a}.sev.m{background:#a35f00}.sev.l{background:#6b7280}ol{margin:6px 0 0;padding-left:20px}.esrc{margin:6px 0 0;font-size:12px;color:#4a5258;white-space:pre-wrap;overflow-wrap:anywhere}.esrc b{display:block;font-size:11px}.ea{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.ea div{background:#f4f7f8;padding:8px 10px;font-size:13px;white-space:pre-wrap}.ea strong{display:block;font-size:11px;color:#4a5258;white-space:normal}.ea .act strong{color:#b4232a}.ea>div:not(.act) strong{color:#1d7a46}img{display:block;max-width:100%;max-height:380px;border:1px solid #dfe3e6;margin-top:10px}a{color:#0b5d63}ul{margin:8px 0 0;padding-left:20px}
 @media print{.tip{display:none}.w{padding:0}h2{break-after:avoid}@page{size:A4;margin:14mm}}@media(max-width:640px){.figs{grid-template-columns:repeat(2,1fr)}.bug,.ea{grid-template-columns:1fr}}</style></head><body><div class="w">
