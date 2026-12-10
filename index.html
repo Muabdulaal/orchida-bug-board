@@ -278,6 +278,8 @@ const srcHtml=b=>b.expSrc?`<p class="esrc"><b>Source for Expected</b>${esc(b.exp
 const $=id=>document.getElementById(id);
 const safeUrl=u=>/^https:\/\//i.test(u||"")?u:"";
 let sb=null,me=null,meRow=null,role="none",admin=false,BUGS=[],CFG={releases:[],current:""},MEMBERS=[],editing=null,loaded=false,busy=false,IMGURL={},chan=null,loadTimer=null;
+let VIEW=new URLSearchParams(location.search).get("rel")||""; /* release shown; "" = current, "all" = every release */
+const inView=b=>VIEW==="all"||(b.rels&&b.rels.length?b.rels:[b.found]).includes(VIEW);
 const F={st:"open",sev:"all",mod:"all",src:"all",lay:"all",pri:"all",q:""};
 const PRI={c:"Priority: Critical",h:"Priority: High",m:"Priority: Medium",l:"Priority: Low",decide:"Needs decision"},PRL={c:"Critical",h:"High",m:"Medium",l:"Low",decide:"Needs a decision"},PO={c:0,h:1,m:2,l:3,decide:4};
 let PRIO_COL=false; /* true once migration-2026-12-10-priority.sql has run; values c/h/m/l/decide since -priority-levels.sql */
@@ -292,20 +294,24 @@ const say=(t,cls)=>{$("state").textContent=t;$("state").className="note "+(cls||
 const fmtD=s=>{try{return new Date(s).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}catch(e){return ""}};
 const canWrite=()=>admin||role==="contributor";
 const canEditBug=b=>admin||(role==="contributor"&&me&&b.by===me.id&&["New","Reopened"].includes(b.status));
-const sorted=()=>BUGS.slice().sort((a,b)=>(isOpen(b)-isOpen(a))||((PO[a.prio]??9)-(PO[b.prio]??9))||(SR[a.sev]-SR[b.sev])||a.id.localeCompare(b.id));
+const sorted=(L=BUGS)=>L.slice().sort((a,b)=>(isOpen(b)-isOpen(a))||((PO[a.prio]??9)-(PO[b.prio]??9))||(SR[a.sev]-SR[b.sev])||a.id.localeCompare(b.id));
 const errText=e=>(e&&(e.message||e.error_description||e.msg))||String(e);
 const fromRow=r=>({prio:r.prio||"",id:r.id,num:r.num,mod:r.mod,area:r.area,sev:r.sev,src:r.src,title:r.title,where:r.where_at,steps:r.steps||[],exp:r.exp,act:r.act,status:r.status,found:r.found,rels:r.rels||[],fixedIn:r.fixed_in,cu:r.cu,img:r.img,link:r.link,alias:r.alias,notes:r.notes,by:r.by_user,byLabel:r.by_label,at:r.created_at,log:r.log||[],script:r.script||"",evidence:r.evidence||[],evAt:r.ev_at||"",layer:r.layer||"unknown",feAct:r.fe_act||"",feExp:r.fe_exp||"",beAct:r.be_act||"",beExp:r.be_exp||"",expSrc:r.exp_src||""});
 
 function chips(el,vals,key){el.innerHTML=vals.map(v=>`<button class="chip" type="button" data-v="${esc(v[0])}" aria-pressed="${F[key]===v[0]}">${esc(v[1])}</button>`).join("");el.onclick=e=>{const b=e.target.closest("button");if(!b)return;F[key]=b.dataset.v;render()}}
 
 function render(){
- const open=BUGS.filter(isOpen);
+ if(loaded&&VIEW!=="all"&&!(CFG.releases||[]).includes(VIEW))VIEW=CFG.current||"all";
+ const hid0=decodeURIComponent(location.hash.slice(1)),hb=BUGS.find(b=>b.id===hid0);
+ if(hb&&!render.jumped&&!inView(hb))VIEW="all"; /* a bug link always opens its bug */
+ const BV=BUGS.filter(inView);
+ const open=BV.filter(isOpen);
  const nC=k=>open.filter(b=>b.sev===k).length;
- $("figs").innerHTML=[[open.length,"open bugs"],[nC("c")+" / "+nC("h"),"critical / high"],[nC("m")+" / "+nC("l"),"medium / low"],[BUGS.filter(b=>b.status==="New").length,"new, waiting for review"],[BUGS.filter(b=>b.status==="Fixed").length,"fixed, waiting for retest"]].map(f=>`<div class="fig-row"><span>${esc(f[1])}</span><b>${esc(f[0])}</b></div>`).join("");
- const used=MODS.filter(m=>BUGS.some(b=>b.mod===m[0]));
+ $("figs").innerHTML=[[open.length,"open bugs"],[nC("c")+" / "+nC("h"),"critical / high"],[nC("m")+" / "+nC("l"),"medium / low"],[BV.filter(b=>b.status==="New").length,"new, waiting for review"],[BV.filter(b=>b.status==="Fixed").length,"fixed, waiting for retest"]].map(f=>`<div class="fig-row"><span>${esc(f[1])}</span><b>${esc(f[0])}</b></div>`).join("");
+ const used=MODS.filter(m=>BV.some(b=>b.mod===m[0]));
  $("mods").innerHTML=used.length?used.map(([p,n])=>{const bs=open.filter(b=>b.mod===p).sort((a,b)=>SR[a.sev]-SR[b.sev]);return `<div class="mrow"><b>${esc(n)}<span class="pre">${p}</span></b><div class="sq">${bs.map(b=>`<a class="cell ${b.sev}${b.src==="api"?" api":""}" href="#${esc(b.id)}" title="${esc(b.id+" · "+SEV[b.sev]+" · "+b.title)}">${esc(b.id.split("-")[1].replace(/^0+/,""))}</a>`).join("")}</div><span class="n">${bs.length}</span></div>`}).join(""):`<p class="empty">${loaded?"No bugs yet.":""}</p>`;
  renderRel();
- chips($("fSt"),[["open","Open "+open.length],["New","New"],["Fixed","Fixed, to retest"],["closed","Closed"],["all","All "+BUGS.length]],"st");
+ chips($("fSt"),[["open","Open "+open.length],["New","New"],["Fixed","Fixed, to retest"],["closed","Closed"],["all","All "+BV.length]],"st");
  chips($("fSev"),[["all","All severities"]].concat(Object.entries(SEV).map(([k,v])=>[k,v])),"sev");
  chips($("fMod"),[["all","All modules"]].concat(used.map(m=>[m[0],m[1]])),"mod");
  chips($("fSrc"),[["all","UI and API"],["ui","Seen in UI"],["api","API only"]],"src");
@@ -314,10 +320,10 @@ function render(){
  const pc=k=>open.filter(b=>k==="none"?!b.prio:b.prio===k).length;
  if(!PRIO_COL){$("fPri").innerHTML="";F.pri="all"}else chips($("fPri"),[["all","Any priority"]].concat(Object.keys(PRL).map(k=>[k,PRL[k]+" "+pc(k)]),[["none","Not set "+pc("none")]]),"pri");
  const hid=decodeURIComponent(location.hash.slice(1));
- if(hid&&!render.jumped&&BUGS.some(b=>b.id===hid)){F.st="all";F.sev="all";F.mod="all";F.src="all";F.lay="all";F.pri="all";F.q="";$("q").value=""}
+ if(hid&&!render.jumped&&BV.some(b=>b.id===hid)){F.st="all";F.sev="all";F.mod="all";F.src="all";F.lay="all";F.pri="all";F.q="";$("q").value=""}
  const q=F.q.trim().toLowerCase();
- const L=sorted().filter(b=>(F.st==="all"||(F.st==="open"?isOpen(b):F.st==="closed"?!isOpen(b):b.status===F.st))&&(F.sev==="all"||b.sev===F.sev)&&(F.mod==="all"||b.mod===F.mod)&&(F.src==="all"||b.src===F.src)&&onSide(b,F.lay)&&(F.pri==="all"||(F.pri==="none"?!b.prio:b.prio===F.pri))&&(!q||[b.id,b.title,b.where,b.area,b.alias].join(" ").toLowerCase().includes(q)));
- $("count").textContent=loaded?`Showing ${L.length} of ${BUGS.length}`:"";
+ const L=sorted(BV).filter(b=>(F.st==="all"||(F.st==="open"?isOpen(b):F.st==="closed"?!isOpen(b):b.status===F.st))&&(F.sev==="all"||b.sev===F.sev)&&(F.mod==="all"||b.mod===F.mod)&&(F.src==="all"||b.src===F.src)&&onSide(b,F.lay)&&(F.pri==="all"||(F.pri==="none"?!b.prio:b.prio===F.pri))&&(!q||[b.id,b.title,b.where,b.area,b.alias].join(" ").toLowerCase().includes(q)));
+ $("count").textContent=loaded?`Showing ${L.length} of ${BV.length}`:"";
  $("list").innerHTML=L.length?L.map(card).join(""):`<p class="empty">${loaded?"No bugs match these filters.":""}</p>`;
  loadImgUrls(L.map(b=>b.img).filter(Boolean));
  if(location.hash&&!render.jumped&&L.length){const t=document.getElementById(location.hash.slice(1));if(t){render.jumped=true;t.scrollIntoView()}}
@@ -368,10 +374,13 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&loaded)re
 
 function renderRel(){
  const r=CFG.releases||[],cur=CFG.current||"";
- let h=`<b>Current release:</b> ${cur?esc(cur):"none set yet"}`;
+ let h=`<label for="viewRel"><b>Showing release</b></label> <select id="viewRel"><option value="all"${VIEW==="all"?" selected":""}>All releases</option>${r.slice().reverse().map(x=>`<option value="${esc(x)}"${x===VIEW?" selected":""}>${esc(x)}${x===cur?" (current)":""}</option>`).join("")}</select>
+ <p class="note">Current release: ${cur?esc(cur):"none set yet"}. Each release has its own link: pick it and copy the address.</p>`;
  if(admin){h+=`<details><summary>Manage releases</summary>
  <div class="line"><input id="newRel" maxlength="40" placeholder="New release name, e.g. UAT-15-12"><button class="btn sm" type="button" id="startRel">Start release</button></div>
  <p class="note">Starting a release makes it current and adds it to every open bug (${BUGS.filter(isOpen).length} now), keeping their ids.</p>
+ <div class="line"><input id="newSup" maxlength="40" placeholder="Supplementary release, e.g. Front-end Release 15-12-2026"><button class="btn ghost sm" type="button" id="addSup">Add supplementary release</button></div>
+ <p class="note">A supplementary release is separate: no bugs are carried into it and the current release stays as it is. It holds only the bugs reported in it.</p>
  ${cur?`<div class="line"><input id="renRel" maxlength="40" value="${esc(cur)}"><button class="btn ghost sm" type="button" id="renBtn">Rename current</button></div>`:""}
  <p class="note">All releases: ${r.map(esc).join(" → ")||"none"}</p></details>`}
  $("relBox").innerHTML=h;
@@ -383,7 +392,11 @@ async function rpc(name,args,okMsg){
  if(error){say(errText(error),"err");return false}
  say(typeof okMsg==="function"?okMsg(data):okMsg||"Saved.","okm");await loadAll();return data??true;
 }
+$("relBox").addEventListener("change",e=>{
+ if(e.target.id!=="viewRel")return;VIEW=e.target.value;const u=new URL(location.href);u.searchParams.set("rel",VIEW);u.hash="";history.replaceState(null,"",u);render.jumped=true;render();
+});
 $("relBox").addEventListener("click",e=>{
+ if(e.target.id==="addSup"){const n=($("newSup").value||"").trim();if(n)rpc("add_release",{p_name:n},n+" added as a supplementary release. Pick it under Showing release to open its page.")}
  if(e.target.id==="startRel"){const n=($("newRel").value||"").trim();if(n)rpc("start_release",{p_name:n},k=>`${n} started; ${k} open bugs carried over with their ids.`)}
  if(e.target.id==="renBtn"){const n=($("renRel").value||"").trim();if(n&&n!==CFG.current)rpc("rename_release",{p_old:CFG.current,p_new:n},"Release renamed to "+n+".")}
 });
@@ -421,7 +434,7 @@ window.addEventListener("hashchange",()=>{render.jumped=false;render()});
 
 function fillSelects(){
  $("f-mod").innerHTML=`<option value="">Choose…</option>`+MODS.map(([p,n])=>`<option value="${p}">${esc(n)} (${p})</option>`).join("");
- const rs=CFG.releases||[];$("f-rel").innerHTML=(rs.length?rs:[""]).map(r=>`<option${r===CFG.current?" selected":""} value="${esc(r)}">${esc(r||"No release set: ask the owner")}</option>`).join("");
+ const rs=CFG.releases||[];const dv=VIEW==="all"?CFG.current:VIEW;$("f-rel").innerHTML=(rs.length?rs:[""]).map(r=>`<option${r===dv?" selected":""} value="${esc(r)}">${esc(r||"No release set: ask the owner")}</option>`).join("");
 }
 function openForm(b){
  editing=b||null;fillSelects();$("formMsg").textContent="";
@@ -510,7 +523,8 @@ const imgCache={};
 const repOpts=()=>({rel:$("r-rel").value,mod:$("r-mod").value,st:$("r-st").value,sev:$("r-sev").value,lay:$("r-lay").value,img:$("r-img").checked});
 function openRep(){
  const rs=CFG.releases||[];
- $("r-rel").innerHTML=`<option value="all">All releases</option>`+rs.map(r=>`<option value="${esc(r)}"${r===CFG.current?" selected":""}>${esc(r)}${r===CFG.current?" (current)":""}</option>`).join("");
+ const dv=VIEW==="all"?CFG.current:VIEW;
+ $("r-rel").innerHTML=`<option value="all">All releases</option>`+rs.map(r=>`<option value="${esc(r)}"${r===dv?" selected":""}>${esc(r)}${r===CFG.current?" (current)":""}</option>`).join("");
  $("r-mod").innerHTML=`<option value="all">All modules</option>`+MODS.filter(m=>BUGS.some(b=>b.mod===m[0])).map(([p,n])=>`<option value="${p}">${esc(n)}</option>`).join("");
  $("repMsg").textContent="";$("repBand").hidden=false;$("repBand").scrollIntoView({behavior:"smooth"});
 }
