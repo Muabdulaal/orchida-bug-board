@@ -135,7 +135,7 @@ td select{font:14px Inter,sans-serif;padding:5px 8px;border:1px solid var(--rule
   <div>
    <h1>Orchida UAT bug board</h1>
    <p class="lede">Every bug found on UAT, in every module, in one register with permanent ids. Sign in with your email to see the bugs and report new ones.</p>
-   <p class="note">Any email works and no email is sent. New accounts can report bugs; the board admin manages team access.</p>
+   <p class="note">Any email works and no email is sent. New accounts wait for the board admin's approval, then start as Viewer.</p>
   </div>
   <form class="f authf" id="authForm" novalidate>
    <h2 id="authTitle">Sign in</h2>
@@ -221,7 +221,8 @@ td select{font:14px Inter,sans-serif;padding:5px 8px;border:1px solid var(--rule
 <section class="band alt" id="adminBand" hidden>
  <div class="wrap">
   <h2>Team access</h2>
-  <p class="note">Everyone who creates an account gets <b>Contributor</b> access: they can report bugs and edit their own while New. <b>Viewer</b> reads only, <b>Admin</b> also reviews bugs and manages releases and access, <b>Blocked</b> sees nothing.</p>
+  <p class="note">A new account is <b>Pending approval</b> and sees nothing. <b>Approve</b> gives it <b>Viewer</b> access (reads only); set <b>Blocked</b> to refuse it. <b>Contributor</b> also reports bugs and edits their own while New, <b>Admin</b> also reviews bugs and manages releases and access, <b>Blocked</b> sees nothing.</p>
+  <p class="note" id="pendMsg" role="status"></p>
   <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Email</th><th class="n">Joined</th><th>Access</th></tr></thead><tbody id="members"></tbody></table></div>
   <h3 style="margin-top:24px">Attach screenshots by file name</h3>
   <p class="note">Choose image files named with a bug id (<code>SEC-003.png</code>) or a Security report id (<code>BUG-03.png</code>); each one is attached to its bug.</p>
@@ -271,7 +272,7 @@ const bugLink=id=>location.origin+location.pathname+"#"+id;
 const SEV={c:"Critical",h:"High",m:"Medium",l:"Low"},SR={c:0,h:1,m:2,l:3};
 const STS=["New","Confirmed","In ClickUp","Fixed","Closed","Reopened","Won't fix","Duplicate"];
 const CLOSED=["Closed","Won't fix","Duplicate"];
-const ROLE={admin:"Admin",contributor:"Contributor",viewer:"Viewer",blocked:"Blocked"};
+const ROLE={admin:"Admin",contributor:"Contributor",viewer:"Viewer",blocked:"Blocked",pending:"Pending approval"};
 const isOpen=b=>!CLOSED.includes(b.status);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const srcHtml=b=>b.expSrc?`<p class="esrc"><b>Source for Expected</b>${esc(b.expSrc).replace(/https:\/\/[^\s<"]+[^\s<".,;)]/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`)}</p>`:"";
@@ -491,9 +492,12 @@ $("bugForm").addEventListener("submit",async e=>{
 /* ---------- admin: members and screenshots by file name ---------- */
 function renderAdmin(){
  $("adminBand").hidden=!admin;if(!admin)return;
- $("members").innerHTML=MEMBERS.map(m=>`<tr><td data-l="Name">${esc(m.display_name||"—")}</td><td data-l="Email">${esc(m.email)}</td><td data-l="Joined" class="n">${esc(fmtD(m.created_at))}</td><td data-l="Access"><select data-uid="${esc(m.user_id)}" aria-label="Access for ${esc(m.email)}">${Object.entries(ROLE).map(([k,v])=>`<option value="${k}"${k===m.role?" selected":""}>${v}</option>`).join("")}</select></td></tr>`).join("");
+ const wait=MEMBERS.filter(m=>m.role==="pending");
+ $("pendMsg").textContent=wait.length?wait.length+(wait.length===1?" account is":" accounts are")+" waiting for approval.":"";
+ $("members").innerHTML=[...wait,...MEMBERS.filter(m=>m.role!=="pending")].map(m=>`<tr><td data-l="Name">${esc(m.display_name||"—")}</td><td data-l="Email">${esc(m.email)}</td><td data-l="Joined" class="n">${esc(fmtD(m.created_at))}</td><td data-l="Access"><span>${m.role==="pending"?`<button class="btn sm" type="button" data-approve="${esc(m.user_id)}" aria-label="Approve ${esc(m.email)} as Viewer">Approve</button> `:""}<select data-uid="${esc(m.user_id)}" aria-label="Access for ${esc(m.email)}">${Object.entries(ROLE).filter(([k])=>k!=="pending"||m.role===k).map(([k,v])=>`<option value="${k}"${k===m.role?" selected":""}>${v}</option>`).join("")}</select></span></td></tr>`).join("");
 }
 $("members").addEventListener("change",e=>{const s=e.target.closest("select[data-uid]");if(s)rpc("set_member_role",{p_user:s.dataset.uid,p_role:s.value},"Access updated.")});
+$("members").addEventListener("click",e=>{const b=e.target.closest("button[data-approve]");if(b){b.disabled=true;rpc("set_member_role",{p_user:b.dataset.approve,p_role:"viewer"},"Account approved as Viewer.")}});
 $("shotFiles").addEventListener("change",async e=>{
  const files=[...e.target.files],out=[];if(!files.length)return;
  for(const f of files){
@@ -664,7 +668,7 @@ async function enter(session){
  $("addBtn").hidden=!canWrite();
  if(!["admin","contributor","viewer"].includes(role)){
   BUGS=[];loaded=true;render();renderAdmin();
-  say(role==="blocked"?"Your access to this board was removed. Ask the owner.":"Your account has no access yet. Ask the owner.","err");return;
+  say(role==="blocked"?"Your access to this board was removed. Ask the owner.":role==="pending"?"Your account is waiting for the board admin's approval. Once approved, reload this page to see the bugs.":"Your account has no access yet. Ask the owner.","err");return;
  }
  say(admin?"Admin: you review bugs, change status, and manage releases and team access.":role==="viewer"?"You can read this board. Ask the owner for Contributor access to report bugs.":"You can report bugs and edit your own while they are New. The board updates live.");
  await loadAll();
