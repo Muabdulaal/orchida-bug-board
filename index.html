@@ -297,7 +297,7 @@ const canWrite=()=>admin||role==="contributor";
 const canEditBug=b=>admin||(role==="contributor"&&me&&b.by===me.id&&["New","Reopened"].includes(b.status));
 const sorted=(L=BUGS)=>L.slice().sort((a,b)=>(isOpen(b)-isOpen(a))||((PO[a.prio]??9)-(PO[b.prio]??9))||(SR[a.sev]-SR[b.sev])||a.id.localeCompare(b.id));
 const errText=e=>(e&&(e.message||e.error_description||e.msg))||String(e);
-const fromRow=r=>({prio:r.prio||"",id:r.id,num:r.num,mod:r.mod,area:r.area,sev:r.sev,src:r.src,title:r.title,where:r.where_at,steps:r.steps||[],exp:r.exp,act:r.act,status:r.status,found:r.found,rels:r.rels||[],fixedIn:r.fixed_in,cu:r.cu,img:r.img,link:r.link,alias:r.alias,notes:r.notes,by:r.by_user,byLabel:r.by_label,at:r.created_at,log:r.log||[],script:r.script||"",evidence:r.evidence||[],evAt:r.ev_at||"",layer:r.layer||"unknown",feAct:r.fe_act||"",feExp:r.fe_exp||"",beAct:r.be_act||"",beExp:r.be_exp||"",expSrc:r.exp_src||""});
+const fromRow=r=>({prio:r.prio||"",id:r.id,num:r.num,mod:r.mod,area:r.area,sev:r.sev,src:r.src,title:r.title,where:r.where_at,steps:r.steps||[],exp:r.exp,act:r.act,status:r.status,found:r.found,rels:r.rels||[],fixedIn:r.fixed_in,cu:r.cu,img:r.img,link:r.link,alias:r.alias,notes:r.notes,by:r.by_user,byLabel:r.by_label,at:r.created_at,log:r.log||[],script:r.script||"",evidence:r.evidence||[],evAt:r.ev_at||"",layer:r.layer||"unknown",feAct:r.fe_act||"",feExp:r.fe_exp||"",beAct:r.be_act||"",beExp:r.be_exp||"",expSrc:r.exp_src||"",tag:r.tag||""});
 
 function chips(el,vals,key){el.innerHTML=vals.map(v=>`<button class="chip" type="button" data-v="${esc(v[0])}" aria-pressed="${F[key]===v[0]}">${esc(v[1])}</button>`).join("");el.onclick=e=>{const b=e.target.closest("button");if(!b)return;F[key]=b.dataset.v;render()}}
 
@@ -323,7 +323,7 @@ function render(){
  const hid=decodeURIComponent(location.hash.slice(1));
  if(hid&&!render.jumped&&BV.some(b=>b.id===hid)){F.st="all";F.sev="all";F.mod="all";F.src="all";F.lay="all";F.pri="all";F.q="";$("q").value=""}
  const q=F.q.trim().toLowerCase();
- const L=sorted(BV).filter(b=>(F.st==="all"||(F.st==="open"?isOpen(b):F.st==="closed"?!isOpen(b):b.status===F.st))&&(F.sev==="all"||b.sev===F.sev)&&(F.mod==="all"||b.mod===F.mod)&&(F.src==="all"||b.src===F.src)&&onSide(b,F.lay)&&(F.pri==="all"||(F.pri==="none"?!b.prio:b.prio===F.pri))&&(!q||[b.id,b.title,b.where,b.area,b.alias].join(" ").toLowerCase().includes(q)));
+ const L=sorted(BV).filter(b=>(F.st==="all"||(F.st==="open"?isOpen(b):F.st==="closed"?!isOpen(b):b.status===F.st))&&(F.sev==="all"||b.sev===F.sev)&&(F.mod==="all"||b.mod===F.mod)&&(F.src==="all"||b.src===F.src)&&onSide(b,F.lay)&&(F.pri==="all"||(F.pri==="none"?!b.prio:b.prio===F.pri))&&(!q||[b.id,b.title,b.where,b.area,b.alias,b.tag].join(" ").toLowerCase().includes(q)));
  $("count").textContent=loaded?`Showing ${L.length} of ${BV.length}`:"";
  $("list").innerHTML=L.length?L.map(card).join(""):`<p class="empty">${loaded?"No bugs match these filters.":""}</p>`;
  loadImgUrls(L.map(b=>b.img).filter(Boolean));
@@ -345,7 +345,7 @@ function card(b){
  const stSel=admin?`<label>Status <select data-act="status" data-id="${esc(b.id)}">${STS.map(s=>`<option${s===b.status?" selected":""}>${esc(s)}</option>`).join("")}</select></label>`:"";
  const edit=canEditBug(b)?`<button class="btn ghost sm" type="button" data-act="edit" data-id="${esc(b.id)}">Edit</button>`:"";
  const del=admin?`<button class="btn danger sm" type="button" data-act="del" data-id="${esc(b.id)}">Delete</button>`:"";
- return `<article class="bug" id="${esc(b.id)}"><div><span class="tag">${esc(b.id)}</span><br>${PRI[b.prio]?`<span class="pri ${esc(b.prio)}" title="${esc(PRL[b.prio])}">${PRI[b.prio]}</span>`:""}<span class="sev ${esc(b.sev)}">${esc(SEV[b.sev]||b.sev)}</span><span class="mod">${esc(MODN[b.mod]||b.mod)}${b.area?" · "+esc(b.area):""}</span><span class="st ${esc(String(b.status).split(/[ ']/)[0])}">${esc(b.status)}</span><span class="src ${b.src==="api"?"api":""}">${b.src==="api"?"API":"UI"}</span>${LAYER_COL?`<span class="lay ${layOf(b)}" title="Fix side">${LAY[layOf(b)]}</span>`:""}</div>
+ return `<article class="bug" id="${esc(b.id)}"><div><span class="tag">${esc(b.id)}</span><br>${PRI[b.prio]?`<span class="pri ${esc(b.prio)}" title="${esc(PRL[b.prio])}">${PRI[b.prio]}</span>`:""}<span class="sev ${esc(b.sev)}">${esc(SEV[b.sev]||b.sev)}</span><span class="mod">${esc(MODN[b.mod]||b.mod)}${b.area?" · "+esc(b.area):""}</span><span class="st ${esc(String(b.status).split(/[ ']/)[0])}">${esc(b.status)}</span><span class="src ${b.src==="api"?"api":""}">${b.src==="api"?"API":"UI"}</span>${LAYER_COL?`<span class="lay ${layOf(b)}" title="Fix side">${LAY[layOf(b)]}</span>`:""}${b.tag?`<span class="lay" title="Found with the release notes of ${esc(b.tag)}">${esc(b.tag)}</span>`:""}</div>
  <div><h3>${esc(b.title)}</h3>${b.where?`<p class="ep">${esc(b.where)}</p>`:""}<ol class="steps">${steps}</ol>
  <div class="ea"><div><strong>Expected</strong>${esc(b.exp)}</div><div class="act"><strong>Actual</strong>${esc(b.act)}</div></div>${srcHtml(b)}${partsHtml(b)}${img}
  ${b.notes?`<p class="meta"><span style="white-space:pre-line"><b>Notes:</b> ${esc(b.notes)}</span></p>`:""}${detailsHtml(b)}
