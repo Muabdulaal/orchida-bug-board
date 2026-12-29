@@ -152,7 +152,7 @@ td select{font:14px Inter,sans-serif;padding:5px 8px;border:1px solid var(--rule
 <div id="app" hidden>
 <header class="band">
  <div class="wrap">
-  <div class="bar"><h1>Orchida UAT bug board</h1><div class="tools" style="margin:0"><button class="btn ghost" id="repBtn" type="button">Download report</button><button class="btn" id="addBtn" type="button" hidden>Report a bug</button></div></div>
+  <div class="bar"><h1>Orchida UAT bug board</h1><div class="tools" style="margin:0"><button class="btn ghost" id="metBtn" type="button" hidden>Metrics</button><button class="btn ghost" id="repBtn" type="button">Download report</button><button class="btn" id="addBtn" type="button" hidden>Report a bug</button></div></div>
   <p class="lede">Every bug found on UAT, in every module, in one register. Each bug keeps one permanent id (like <b>SEC-014</b>) across releases; put that id at the start of its ClickUp title.</p>
   <p class="note"><b id="who"></b> · <button class="linkbtn" id="signOut" type="button">Sign out</button></p>
   <p class="note" id="state">Loading bugs…</p>
@@ -199,6 +199,17 @@ td select{font:14px Inter,sans-serif;padding:5px 8px;border:1px solid var(--rule
    <div class="full"><label for="f-notes">Notes for the meeting</label><textarea id="f-notes" maxlength="2000" placeholder="Open question, who to ask, related bug id"></textarea></div>
    <div class="formbar"><button class="btn" type="submit" id="saveBtn">Save bug</button><button class="btn ghost" type="button" id="cancelBtn">Cancel</button><span id="formMsg"></span></div>
   </form>
+ </div>
+</section>
+
+<section class="band alt" id="metBand" hidden>
+ <div class="wrap">
+  <div class="bar"><h2>Metrics</h2><button class="btn ghost sm" type="button" id="metClose">Close</button></div>
+  <p class="note">The whole board, all releases, as it is right now. Duplicate and "not a bug" are left out. Only admins see this section.</p>
+  <div class="figs" id="metFigs" style="max-width:640px;margin-top:14px"></div>
+  <h3 style="margin-top:24px">By the release each bug was found in</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>Release</th><th class="n">Found</th><th class="n">Critical / High</th><th class="n">Fixed</th><th class="n">Won't fix</th><th class="n">Still open</th><th class="n">Resolved, %</th></tr></thead><tbody id="metRows"></tbody></table></div>
+  <p class="note">Resolved = Fixed + Won't fix. Fixed = a retest passed, or the fix was accepted (status Fixed or Closed). Won't fix = reported, and the team decided to keep the product as it is. Days to fix run from the day the bug was logged to that status, so they include the wait for a build and for the retest.</p>
  </div>
 </section>
 
@@ -518,9 +529,33 @@ async function loadAll(){
  BUGS=b.data.map(fromRow);
  ["f-layer","r-lay"].forEach(id=>{const el=$(id);if(el)el.closest("div").hidden=!LAYER_COL});$("f-prio").closest("div").hidden=!PRIO_COL;CFG={releases:r.data.map(x=>x.name),current:(r.data.find(x=>x.is_current)||{}).name||""};
  if(admin){const m=await sb.from("members").select("*").order("created_at");if(!m.error)MEMBERS=m.data}
- loaded=true;render();renderAdmin();
+ loaded=true;render();renderAdmin();if(!$("metBand").hidden)renderMetrics();
 }
 const scheduleLoad=()=>{clearTimeout(loadTimer);loadTimer=setTimeout(loadAll,400)};
+
+/* ---------- metrics ---------- */
+/* metrics:start (checked by test_metrics.js) */
+const notBug=b=>b.status==="Duplicate"||(b.status==="Closed"&&b.log.some(l=>/not a bug/i.test(l.what))); /* shortcut: "not a bug" is read from the history text, until such bugs get their own status */
+function fixedAt(b){let t=null;b.log.forEach(l=>{const s=(/Status -> (.+)/.exec(l.what)||[])[1]||"";if(/^(Fixed|Closed)/.test(s))t=t||l.at;else if(s)t=null});return t} /* a fix that came back does not count */
+function metrics(bugs,releases){
+ const valid=bugs.filter(b=>!notBug(b)),isFixed=b=>["Fixed","Closed"].includes(b.status);
+ const sum=L=>{const fixed=L.filter(isFixed).length,kept=L.filter(b=>b.status==="Won't fix").length,done=fixed+kept;return {found:L.length,ch:L.filter(b=>b.sev==="c"||b.sev==="h").length,fixed,kept,done,open:L.length-done,pct:L.length?Math.round(100*done/L.length):0}};
+ const days=valid.filter(b=>isFixed(b)&&fixedAt(b)).map(b=>(new Date(fixedAt(b))-new Date(b.at))/864e5).sort((a,b)=>a-b),m=days.length>>1;
+ const retests=valid.map(b=>b.log.filter(l=>/^(Retest|Still seen)/i.test(l.what)).length);
+ const names=[...releases,...new Set(valid.map(b=>b.found).filter(f=>!releases.includes(f)))];
+ return {all:sum(valid),rows:names.map(n=>[n||"No release",sum(valid.filter(b=>b.found===n))]).filter(r=>r[1].found),
+  days:days.length?Math.round(days.length%2?days[m]:(days[m-1]+days[m])/2):null,timed:days.length,
+  retests:retests.reduce((a,b)=>a+b,0),retested:retests.filter(Boolean).length,
+  back:valid.filter(b=>b.log.some(l=>/Status -> Reopened/.test(l.what))).length};
+}
+/* metrics:end */
+function renderMetrics(){
+ const x=metrics(BUGS,CFG.releases||[]),a=x.all;
+ $("metFigs").innerHTML=[[a.found,"bugs found"],[a.ch,"critical or high"],[a.done+" ("+a.pct+"%)","resolved: "+a.fixed+" fixed, "+a.kept+" won't fix"],[x.days===null?"—":x.days+(x.days===1?" day":" days"),"to fix, median of "+x.timed+" fixed bugs"],[x.retests,"retests, on "+x.retested+" bugs"],[x.back,"came back after a fix (Reopened)"]].map(f=>`<div class="fig-row"><span>${esc(f[1])}</span><b>${esc(f[0])}</b></div>`).join("");
+ $("metRows").innerHTML=x.rows.map(([n,r])=>`<tr><td data-l="Release">${esc(n)}</td><td data-l="Found" class="n">${r.found}</td><td data-l="Critical / High" class="n">${r.ch}</td><td data-l="Fixed" class="n">${r.fixed}</td><td data-l="Won't fix" class="n">${r.kept}</td><td data-l="Still open" class="n">${r.open}</td><td data-l="Resolved, %" class="n">${r.pct}%</td></tr>`).join("");
+}
+$("metBtn").onclick=()=>{renderMetrics();$("metBand").hidden=false;$("metBand").scrollIntoView({behavior:"smooth"})};
+$("metClose").onclick=()=>$("metBand").hidden=true;
 
 /* ---------- reports ---------- */
 const imgCache={};
@@ -665,7 +700,7 @@ async function enter(session){
  const {data}=await sb.from("members").select("*").eq("user_id",me.id).maybeSingle();
  meRow=data;role=data?.role||"none";admin=role==="admin";
  $("who").textContent=(data?.display_name||me.email)+" · "+(ROLE[role]||"no access yet");
- $("addBtn").hidden=!canWrite();
+ $("addBtn").hidden=!canWrite();$("metBtn").hidden=!admin;if(!admin)$("metBand").hidden=true;
  if(!["admin","contributor","viewer"].includes(role)){
   BUGS=[];loaded=true;render();renderAdmin();
   say(role==="blocked"?"Your access to this board was removed. Ask the owner.":role==="pending"?"Your account is waiting for the board admin's approval. Once approved, reload this page to see the bugs.":"Your account has no access yet. Ask the owner.","err");return;
