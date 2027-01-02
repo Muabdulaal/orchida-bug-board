@@ -31,7 +31,7 @@ p{margin:0}
 .top{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:24px}
 .mods{border-top:2px solid var(--ink);padding-top:10px}
 .mrow{display:grid;grid-template-columns:170px minmax(0,1fr) 40px;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule);font-size:14px}
-.mrow b{font-weight:600}.mrow .pre{color:var(--soft);font-weight:400;font-size:12px;margin-left:6px}
+.ah{font:600 15px Inter,sans-serif;margin:16px 0 2px}h3.ah{font-size:20px;margin:26px 0 8px}.ah .pre{color:var(--soft);font-weight:400}.mrow b{font-weight:600}.mrow .pre{color:var(--soft);font-weight:400;font-size:12px;margin-left:6px}
 .sq{display:flex;flex-wrap:wrap;gap:4px}
 .cell{width:24px;height:24px;border-radius:3px;display:grid;place-items:center;font:600 9px/1 Inter,sans-serif;color:#fff;text-decoration:none}
 .cell.c{background:var(--cr)}.cell.h{background:var(--hi)}.cell.m{background:var(--md)}.cell.l{background:var(--lo)}
@@ -153,7 +153,7 @@ td select{font:14px Inter,sans-serif;padding:5px 8px;border:1px solid var(--rule
 <header class="band">
  <div class="wrap">
   <div class="bar"><h1>Orchida UAT bug board</h1><div class="tools" style="margin:0"><button class="btn ghost" id="metBtn" type="button" hidden>Metrics</button><button class="btn ghost" id="repBtn" type="button">Download report</button><button class="btn" id="addBtn" type="button" hidden>Report a bug</button></div></div>
-  <p class="lede">Every bug found on UAT, in every module, in one register. Each bug keeps one permanent id (like <b>SEC-014</b>) across releases; put that id at the start of its ClickUp title.</p>
+  <p class="lede">Every bug found on UAT, in every module, in one register. Each bug keeps one permanent id (like <b>DSH-SEC-014</b> for the Dashboard, <b>ADM-SEC-014</b> for the Admin panel) across releases; put that id at the start of its ClickUp title.</p>
   <p class="note"><b id="who"></b> · <button class="linkbtn" id="signOut" type="button">Sign out</button></p>
   <p class="note" id="state">Loading bugs…</p>
   <div class="top">
@@ -236,7 +236,7 @@ td select{font:14px Inter,sans-serif;padding:5px 8px;border:1px solid var(--rule
   <p class="note" id="pendMsg" role="status"></p>
   <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Email</th><th class="n">Joined</th><th>Access</th></tr></thead><tbody id="members"></tbody></table></div>
   <h3 style="margin-top:24px">Attach screenshots by file name</h3>
-  <p class="note">Choose image files named with a bug id (<code>SEC-003.png</code>) or a Security report id (<code>BUG-03.png</code>); each one is attached to its bug.</p>
+  <p class="note">Choose image files named with a bug id (<code>DSH-SEC-003.png</code>) or a Security report id (<code>BUG-03.png</code>); each one is attached to its bug.</p>
   <input type="file" id="shotFiles" accept="image/*" multiple style="margin-top:8px">
   <p class="note" id="shotMsg" role="status"></p>
  </div>
@@ -260,7 +260,7 @@ td select{font:14px Inter,sans-serif;padding:5px 8px;border:1px solid var(--rule
  <div class="wrap">
   <h2>How ids and releases work</h2>
   <div class="rules">
-   <div><b>One bug, one id, forever</b>The id is the module prefix and a number, given when the bug is saved: SEC-014, SAL-003. It never changes and is never reused, even if the bug is closed or rejected. Put it first in the ClickUp title, for example <i>[SEC-014] Role Code is not unique</i>.</div>
+   <div><b>One bug, one id, forever</b>The id says where the bug is (DSH Dashboard, ADM Admin panel), the module and a number, given when the bug is saved: DSH-SEC-014, ADM-SEC-003. An id or link without DSH-, as in older ClickUp tasks, opens the same bug. It never changes and is never reused, even if the bug is closed or rejected. Put it first in the ClickUp title, for example <i>[SEC-014] Role Code is not unique</i>.</div>
    <div><b>Carried to the next release: same id</b>When a new release starts, every bug that is still open moves to it with the same id, and the card lists each release it was seen in. Fixed bugs record the release they were fixed in.</div>
    <div><b>Comes back after a fix: same id, Reopened</b>If the same behaviour returns, reopen the old id so its history stays together. Open a new id only for a different behaviour, and mention the old id in Notes.</div>
   </div>
@@ -277,8 +277,14 @@ td select{font:14px Inter,sans-serif;padding:5px 8px;border:1px solid var(--rule
 {
 /* ---------- Supabase connection (public values: the data is protected by login + row level security) ---------- */
 const CONFIG={url:"https://gasijiwjpfoltfbqtfgq.supabase.co",key:"sb_publishable_I2QqbIFiLOMKDuRQ3JXGOQ_Mz_W17zR"};
-const MODS=[["SEC","Security"],["SAL","Sales Invoices"],["PUR","Purchases Invoices"],["ARC","Archived Invoices"],["DEF","Main Definition"],["HOM","Home"],["HLP","Help & Tickets"],["CPL","Control Panel"],["SET","Settings"],["API","Public API"],["AUT","Login & Sign-up"],["GEN","Cross-cutting"],["REC","Reconciliation"],["AP","Access Point (sending and delivery)"]];
-const MODN=Object.fromEntries(MODS);
+const MODS=[["SEC","Security"],["SAL","Sales Invoices"],["PUR","Purchases Invoices"],["ARC","Archived Invoices"],["DEF","Main Definition"],["HOM","Home"],["HLP","Help & Tickets"],["CPL","Control Panel"],["SET","Settings"],["API","Public API"],["AUT","Login & Sign-up"],["GEN","Cross-cutting"],["REC","Reconciliation"],["AP","Access Point (sending and delivery)"],
+ ...[["ADM-TEN","Tenants"],["ADM-COM","Companies"],["ADM-DOM","Domains & wallet"],["ADM-PAR","Partners"],["ADM-APR","Approvals"],["ADM-SEC","Security"],["ADM-DEF","Main Definition"],["ADM-REP","Reports"],["ADM-PRT","Print designer"],["ADM-PPL","Partner portal"],["ADM-GEN","Cross-cutting"]].map(([p,n])=>[p,"Admin · "+n])];
+const AREAS=[["DSH","Dashboard"],["ADM","Admin panel"]];
+const MODN=Object.fromEntries([...MODS,...AREAS]);
+const areaOf=m=>m.startsWith("ADM-")?"ADM":"DSH",inMod=(b,k)=>k==="all"||b.mod===k||areaOf(b.mod)===k;
+const shownId=id=>areaOf(id)==="ADM"?id:"DSH-"+id; /* Dashboard ids are stored without DSH-, as ClickUp and the reports have them */
+const findBug=h=>BUGS.find(b=>b.id===h||b.key===h)||BUGS.find(b=>b.old&&(b.old===h||shownId(b.old)===h)); /* old = the id of an admin bug from before 2 Jan 2027 */
+const hashBug=()=>{try{return findBug(decodeURIComponent(location.hash.slice(1)))}catch(e){}};
 const bugLink=id=>location.origin+location.pathname+"#"+id;
 const SEV={c:"Critical",h:"High",m:"Medium",l:"Low"},SR={c:0,h:1,m:2,l:3};
 const STS=["New","Confirmed","In ClickUp","Fixed","Closed","Reopened","Won't fix","Duplicate"];
@@ -308,37 +314,36 @@ const canWrite=()=>admin||role==="contributor";
 const canEditBug=b=>admin||(role==="contributor"&&me&&b.by===me.id&&["New","Reopened"].includes(b.status));
 const sorted=(L=BUGS)=>L.slice().sort((a,b)=>(isOpen(b)-isOpen(a))||((PO[a.prio]??9)-(PO[b.prio]??9))||(SR[a.sev]-SR[b.sev])||a.id.localeCompare(b.id));
 const errText=e=>(e&&(e.message||e.error_description||e.msg))||String(e);
-const fromRow=r=>({prio:r.prio||"",id:r.id,num:r.num,mod:r.mod,area:r.area,sev:r.sev,src:r.src,title:r.title,where:r.where_at,steps:r.steps||[],exp:r.exp,act:r.act,status:r.status,found:r.found,rels:r.rels||[],fixedIn:r.fixed_in,cu:r.cu,img:r.img,link:r.link,alias:r.alias,notes:r.notes,by:r.by_user,byLabel:r.by_label,at:r.created_at,log:r.log||[],script:r.script||"",evidence:r.evidence||[],evAt:r.ev_at||"",layer:r.layer||"unknown",feAct:r.fe_act||"",feExp:r.fe_exp||"",beAct:r.be_act||"",beExp:r.be_exp||"",expSrc:r.exp_src||"",tag:r.tag||""});
+const fromRow=r=>({prio:r.prio||"",id:shownId(r.id),key:r.id,old:r.old_id||"",num:r.num,mod:r.mod,area:r.area,sev:r.sev,src:r.src,title:r.title,where:r.where_at,steps:r.steps||[],exp:r.exp,act:r.act,status:r.status,found:r.found,rels:r.rels||[],fixedIn:r.fixed_in,cu:r.cu,img:r.img,link:r.link,alias:r.alias,notes:r.notes,by:r.by_user,byLabel:r.by_label,at:r.created_at,log:r.log||[],script:r.script||"",evidence:r.evidence||[],evAt:r.ev_at||"",layer:r.layer||"unknown",feAct:r.fe_act||"",feExp:r.fe_exp||"",beAct:r.be_act||"",beExp:r.be_exp||"",expSrc:r.exp_src||"",tag:r.tag||""});
 
 function chips(el,vals,key){el.innerHTML=vals.map(v=>`<button class="chip" type="button" data-v="${esc(v[0])}" aria-pressed="${F[key]===v[0]}">${esc(v[1])}</button>`).join("");el.onclick=e=>{const b=e.target.closest("button");if(!b)return;F[key]=b.dataset.v;render()}}
 
 function render(){
  if(loaded&&VIEW!=="all"&&!(CFG.releases||[]).includes(VIEW))VIEW=CFG.current||"all";
- const hid0=decodeURIComponent(location.hash.slice(1)),hb=BUGS.find(b=>b.id===hid0);
+ const hb=hashBug();
  if(hb&&!render.jumped&&!inView(hb))VIEW="all"; /* a bug link always opens its bug */
  const BV=BUGS.filter(inView);
  const open=BV.filter(isOpen);
  const nC=k=>open.filter(b=>b.sev===k).length;
  $("figs").innerHTML=[[open.length,"open bugs"],[nC("c")+" / "+nC("h"),"critical / high"],[nC("m")+" / "+nC("l"),"medium / low"],[BV.filter(b=>b.status==="New").length,"new, waiting for review"],[BV.filter(b=>b.status==="Fixed").length,"fixed, waiting for retest"]].map(f=>`<div class="fig-row"><span>${esc(f[1])}</span><b>${esc(f[0])}</b></div>`).join("");
  const used=MODS.filter(m=>BV.some(b=>b.mod===m[0]));
- $("mods").innerHTML=used.length?used.map(([p,n])=>{const bs=open.filter(b=>b.mod===p).sort((a,b)=>SR[a.sev]-SR[b.sev]);return `<div class="mrow"><b>${esc(n)}<span class="pre">${p}</span></b><div class="sq">${bs.map(b=>`<a class="cell ${b.sev}${b.src==="api"?" api":""}" href="#${esc(b.id)}" title="${esc(b.id+" · "+SEV[b.sev]+" · "+b.title)}">${esc(b.id.split("-")[1].replace(/^0+/,""))}</a>`).join("")}</div><span class="n">${bs.length}</span></div>`}).join(""):`<p class="empty">${loaded?"No bugs yet.":""}</p>`;
+ $("mods").innerHTML=used.length?AREAS.filter(([a])=>used.some(m=>areaOf(m[0])===a)).map(([a,an])=>`<h4 class="ah">${an}</h4>`+used.filter(m=>areaOf(m[0])===a).map(([p,n])=>{const bs=open.filter(b=>b.mod===p).sort((a,b)=>SR[a.sev]-SR[b.sev]);return `<div class="mrow"><b>${esc(n.replace("Admin · ",""))}<span class="pre">${p}</span></b><div class="sq">${bs.map(b=>`<a class="cell ${b.sev}${b.src==="api"?" api":""}" href="#${esc(b.id)}" title="${esc(b.id+" · "+SEV[b.sev]+" · "+b.title)}">${esc(b.id.split("-").pop().replace(/^0+/,""))}</a>`).join("")}</div><span class="n">${bs.length}</span></div>`}).join("")).join(""):`<p class="empty">${loaded?"No bugs yet.":""}</p>`;
  renderRel();
  chips($("fSt"),[["open","Open "+open.length],["New","New"],["Fixed","Fixed, to retest"],["closed","Closed"],["all","All "+BV.length]],"st");
  chips($("fSev"),[["all","All severities"]].concat(Object.entries(SEV).map(([k,v])=>[k,v])),"sev");
- chips($("fMod"),[["all","All modules"]].concat(used.map(m=>[m[0],m[1]])),"mod");
+ chips($("fMod"),[["all","All modules"]].concat(AREAS.flatMap(([a,n])=>{const u=used.filter(m=>areaOf(m[0])===a);return u.length?[[a,n+": all"],...u]:[]})),"mod");
  chips($("fSrc"),[["all","UI and API"],["ui","Seen in UI"],["api","API only"]],"src");
  const lc=k=>open.filter(b=>onSide(b,k)).length;
  if(!LAYER_COL){$("fLay").innerHTML="";F.lay="all"}else chips($("fLay"),[["all","Any fix side"],["fe","Front-end + Both "+lc("fe")],["be","Back-end + Both "+lc("be")],["both","Both "+lc("both")],["either","Either "+lc("either")],["unknown","Not sure "+lc("unknown")]],"lay");
  const pc=k=>open.filter(b=>k==="none"?!b.prio:b.prio===k).length;
  if(!PRIO_COL){$("fPri").innerHTML="";F.pri="all"}else chips($("fPri"),[["all","Any priority"]].concat(Object.keys(PRL).map(k=>[k,PRL[k]+" "+pc(k)]),[["none","Not set "+pc("none")]]),"pri");
- const hid=decodeURIComponent(location.hash.slice(1));
- if(hid&&!render.jumped&&BV.some(b=>b.id===hid)){F.st="all";F.sev="all";F.mod="all";F.src="all";F.lay="all";F.pri="all";F.q="";$("q").value=""}
+ if(hb&&!render.jumped&&BV.includes(hb)){F.st="all";F.sev="all";F.mod="all";F.src="all";F.lay="all";F.pri="all";F.q="";$("q").value=""}
  const q=F.q.trim().toLowerCase();
- const L=sorted(BV).filter(b=>(F.st==="all"||(F.st==="open"?isOpen(b):F.st==="closed"?!isOpen(b):b.status===F.st))&&(F.sev==="all"||b.sev===F.sev)&&(F.mod==="all"||b.mod===F.mod)&&(F.src==="all"||b.src===F.src)&&onSide(b,F.lay)&&(F.pri==="all"||(F.pri==="none"?!b.prio:b.prio===F.pri))&&(!q||[b.id,b.title,b.where,b.area,b.alias,b.tag].join(" ").toLowerCase().includes(q)));
+ const L=sorted(BV).filter(b=>(F.st==="all"||(F.st==="open"?isOpen(b):F.st==="closed"?!isOpen(b):b.status===F.st))&&(F.sev==="all"||b.sev===F.sev)&&inMod(b,F.mod)&&(F.src==="all"||b.src===F.src)&&onSide(b,F.lay)&&(F.pri==="all"||(F.pri==="none"?!b.prio:b.prio===F.pri))&&(!q||[b.id,b.old,b.title,b.where,b.area,b.alias,b.tag].join(" ").toLowerCase().includes(q)));
  $("count").textContent=loaded?`Showing ${L.length} of ${BV.length}`:"";
- $("list").innerHTML=L.length?L.map(card).join(""):`<p class="empty">${loaded?"No bugs match these filters.":""}</p>`;
+ $("list").innerHTML=L.length?AREAS.map(([a,n])=>[n,L.filter(b=>areaOf(b.mod)===a)]).filter(x=>x[1].length).map(([n,bs])=>`<h3 class="ah">${n} <span class="pre">${bs.length}</span></h3>`+bs.map(card).join("")).join(""):`<p class="empty">${loaded?"No bugs match these filters.":""}</p>`;
  loadImgUrls(L.map(b=>b.img).filter(Boolean));
- if(location.hash&&!render.jumped&&L.length){const t=document.getElementById(location.hash.slice(1));if(t){render.jumped=true;t.scrollIntoView()}}
+ if(hb&&!render.jumped&&L.length){const t=document.getElementById(hb.id);if(t){render.jumped=true;t.scrollIntoView()}}
 }
 
 function detailsHtml(b){
@@ -356,7 +361,7 @@ function card(b){
  const stSel=admin?`<label>Status <select data-act="status" data-id="${esc(b.id)}">${STS.map(s=>`<option${s===b.status?" selected":""}>${esc(s)}</option>`).join("")}</select></label>`:"";
  const edit=canEditBug(b)?`<button class="btn ghost sm" type="button" data-act="edit" data-id="${esc(b.id)}">Edit</button>`:"";
  const del=admin?`<button class="btn danger sm" type="button" data-act="del" data-id="${esc(b.id)}">Delete</button>`:"";
- return `<article class="bug" id="${esc(b.id)}"><div><span class="tag">${esc(b.id)}</span><br>${PRI[b.prio]?`<span class="pri ${esc(b.prio)}" title="${esc(PRL[b.prio])}">${PRI[b.prio]}</span>`:""}<span class="sev ${esc(b.sev)}">${esc(SEV[b.sev]||b.sev)}</span><span class="mod">${esc(MODN[b.mod]||b.mod)}${b.area?" · "+esc(b.area):""}</span><span class="st ${esc(String(b.status).split(/[ ']/)[0])}">${esc(b.status)}</span><span class="src ${b.src==="api"?"api":""}">${b.src==="api"?"API":"UI"}</span>${LAYER_COL?`<span class="lay ${layOf(b)}" title="Fix side">${LAY[layOf(b)]}</span>`:""}${b.tag?`<span class="lay" title="Found with the release notes of ${esc(b.tag)}">${esc(b.tag)}</span>`:""}</div>
+ return `<article class="bug" id="${esc(b.id)}"><div><span class="tag">${esc(b.id)}</span>${b.old?`<span class="mod">was ${esc(b.old)}</span>`:"<br>"}${PRI[b.prio]?`<span class="pri ${esc(b.prio)}" title="${esc(PRL[b.prio])}">${PRI[b.prio]}</span>`:""}<span class="sev ${esc(b.sev)}">${esc(SEV[b.sev]||b.sev)}</span><span class="mod">${esc(MODN[b.mod]||b.mod)}${b.area?" · "+esc(b.area):""}</span><span class="st ${esc(String(b.status).split(/[ ']/)[0])}">${esc(b.status)}</span><span class="src ${b.src==="api"?"api":""}">${b.src==="api"?"API":"UI"}</span>${LAYER_COL?`<span class="lay ${layOf(b)}" title="Fix side">${LAY[layOf(b)]}</span>`:""}${b.tag?`<span class="lay" title="Found with the release notes of ${esc(b.tag)}">${esc(b.tag)}</span>`:""}</div>
  <div><h3>${esc(b.title)}</h3>${b.where?`<p class="ep">${esc(b.where)}</p>`:""}<ol class="steps">${steps}</ol>
  <div class="ea"><div><strong>Expected</strong>${esc(b.exp)}</div><div class="act"><strong>Actual</strong>${esc(b.act)}</div></div>${srcHtml(b)}${partsHtml(b)}${img}
  ${b.notes?`<p class="meta"><span style="white-space:pre-line"><b>Notes:</b> ${esc(b.notes)}</span></p>`:""}${detailsHtml(b)}
@@ -436,11 +441,11 @@ async function delBug(b){
 
 This cannot be undone. The id ${b.id} will not be given to another bug.`))return;
  busy=true;say("Deleting…");
- const {data,error}=await sb.from("bugs").delete().eq("id",b.id).select("id");busy=false;
+ const {data,error}=await sb.from("bugs").delete().eq("id",b.key).select("id");busy=false;
  if(error||!data||!data.length){say(error?errText(error):"Not deleted: only an admin can delete bugs.","err");return}
  say(b.id+" deleted.","okm");await loadAll();
 }
-$("list").addEventListener("change",e=>{const s=e.target.closest("select[data-act=status]");if(s)rpc("set_status",{p_id:s.dataset.id,p_status:s.value},s.dataset.id+" is now "+s.value+".")});
+$("list").addEventListener("change",e=>{const s=e.target.closest("select[data-act=status]");if(s)rpc("set_status",{p_id:findBug(s.dataset.id).key,p_status:s.value},s.dataset.id+" is now "+s.value+".")});
 $("q").addEventListener("input",e=>{F.q=e.target.value;render()});
 window.addEventListener("hashchange",()=>{render.jumped=false;render()});
 
@@ -488,11 +493,11 @@ $("bugForm").addEventListener("submit",async e=>{
   if(editing){
    const patch={title:d.title,area:d.area,sev:d.sev,src:d.src,...(LAYER_COL?{layer:d.layer}:{}),...(PRIO_COL?{prio:d.prio}:{}),where_at:d.where_at,steps:d.steps,exp:d.exp,exp_src:d.exp_src,act:d.act,found:d.found,cu:d.cu,notes:d.notes,script:d.script,fe_act:d.fe_act,fe_exp:d.fe_exp,be_act:d.be_act,be_exp:d.be_exp,log:(editing.log||[]).concat([{at:new Date().toISOString(),by:meRow?.display_name||me.email,what:"Edited"}]).slice(-30)};
    if(d.img)patch.img=d.img;
-   const {error}=await sb.from("bugs").update(patch).eq("id",editing.id);if(error)throw error;
+   const {error}=await sb.from("bugs").update(patch).eq("id",editing.key);if(error)throw error;
    msg.className="okm";msg.textContent=editing.id+" saved.";
   }else{
    const {data:id,error}=await sb.rpc("create_bug",{p:d});if(error)throw error;
-   msg.className="okm";msg.textContent=id+" saved. Put ["+id+"] at the start of its ClickUp title.";
+   msg.className="okm";msg.textContent=shownId(id)+" saved. Put ["+shownId(id)+"] at the start of its ClickUp title.";
    $("bugForm").reset();fillSelects();
   }
   editing=null;await loadAll();
@@ -512,10 +517,10 @@ $("members").addEventListener("click",e=>{const b=e.target.closest("button[data-
 $("shotFiles").addEventListener("change",async e=>{
  const files=[...e.target.files],out=[];if(!files.length)return;
  for(const f of files){
-  const m=f.name.match(/([A-Z]{2,4}-\d{3})/i),o=f.name.match(/BUG-(\d{1,3})/i);
-  const b=m?BUGS.find(x=>x.id===m[1].toUpperCase()):o?BUGS.find(x=>x.alias==="BUG-"+o[1].padStart(2,"0")):null;
+  const m=f.name.match(/((?:ADM-|DSH-)?[A-Z]{2,4}-\d{3})/i),o=f.name.match(/BUG-(\d{1,3})/i);
+  const b=m?findBug(m[1].toUpperCase()):o?BUGS.find(x=>x.alias==="BUG-"+o[1].padStart(2,"0")):null;
   if(!b){out.push(f.name+": no matching bug");continue}
-  try{const path=await uploadShot(f);const {error}=await sb.from("bugs").update({img:path}).eq("id",b.id);if(error)throw error;out.push(f.name+" → "+b.id)}
+  try{const path=await uploadShot(f);const {error}=await sb.from("bugs").update({img:path}).eq("id",b.key);if(error)throw error;out.push(f.name+" → "+b.id)}
   catch(err){out.push(f.name+": "+errText(err))}
  }
  $("shotMsg").textContent=out.join(" · ");e.target.value="";await loadAll();
@@ -564,13 +569,13 @@ function openRep(){
  const rs=CFG.releases||[];
  const dv=VIEW==="all"?CFG.current:VIEW;
  $("r-rel").innerHTML=`<option value="all">All releases</option>`+rs.map(r=>`<option value="${esc(r)}"${r===dv?" selected":""}>${esc(r)}${r===CFG.current?" (current)":""}</option>`).join("");
- $("r-mod").innerHTML=`<option value="all">All modules</option>`+MODS.filter(m=>BUGS.some(b=>b.mod===m[0])).map(([p,n])=>`<option value="${p}">${esc(n)}</option>`).join("");
+ $("r-mod").innerHTML=`<option value="all">All modules</option>`+[...AREAS,...MODS].filter(m=>BUGS.some(b=>inMod(b,m[0]))).map(([p,n])=>`<option value="${p}">${esc(n)}</option>`).join("");
  $("repMsg").textContent="";$("repBand").hidden=false;$("repBand").scrollIntoView({behavior:"smooth"});
 }
 $("repBtn").onclick=openRep;$("repCancel").onclick=()=>$("repBand").hidden=true;
 function pick(o){
  const mi=Object.fromEntries(MODS.map((m,i)=>[m[0],i]));
- return BUGS.filter(b=>(o.rel==="all"||(b.rels||[b.found]).includes(o.rel))&&(o.mod==="all"||b.mod===o.mod)&&(o.st==="all"||(o.st==="open"?isOpen(b):o.st==="closed"?!isOpen(b):b.status===o.st))&&(o.sev==="all"||o.sev.includes(b.sev))&&onSide(b,o.lay))
+ return BUGS.filter(b=>(o.rel==="all"||(b.rels||[b.found]).includes(o.rel))&&inMod(b,o.mod)&&(o.st==="all"||(o.st==="open"?isOpen(b):o.st==="closed"?!isOpen(b):b.status===o.st))&&(o.sev==="all"||o.sev.includes(b.sev))&&onSide(b,o.lay))
   .sort((a,b)=>(mi[a.mod]-mi[b.mod])||(SR[a.sev]-SR[b.sev])||a.id.localeCompare(b.id));
 }
 function scopeText(o){
